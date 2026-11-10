@@ -36,4 +36,6 @@ def records(path: Path):
                 error = "" if len(values) == len(names) else "wrong_width"
                 yield Record(number, reader.line_num, tuple(values), error)
         except (UnicodeError, csv.Error) as exc:
-            raise ValueError(f"CSV parsing failed after logical record {number}: {path.name}") from exc
+            raise ValueError(
+                f"CSV parsing failed after logical record {number}: {path.name}"
+            ) from exc

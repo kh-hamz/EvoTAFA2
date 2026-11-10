@@ -1,11 +1,15 @@
 """Phase F stage names and library-independent search results."""
+
 from dataclasses import dataclass
+
 from edgefl.contracts.records import CandidateEvaluation
 
 VERSION = "phase-f.v1"
 
+
 class SearchFailure(ValueError):
     """An exhausted search budget or population construction failed."""
+
 
 STAGES = {
     "prepare-phase-f": {"phase_e_acceptance", "initialization"},
@@ -15,6 +19,7 @@ STAGES = {
     "review-phase-f": {"subject"},
     "validate-phase-f": {"prepared_f", "run_review", "profile_review"},
 }
+
 
 @dataclass(frozen=True)
 class SearchResult:

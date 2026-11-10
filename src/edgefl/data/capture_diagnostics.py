@@ -37,9 +37,13 @@ class CaptureDiagnostics:
             magnitude = self.previous - value
             self.regressions[str(magnitude)] += 1
             self.maximum_backward_step = max(self.maximum_backward_step, magnitude)
-            anomaly = {"previous_frame": self.previous_frame, "frame": frame,
-                       "previous_epoch": str(self.previous), "epoch": str(value),
-                       "backward_seconds": str(magnitude)}
+            anomaly = {
+                "previous_frame": self.previous_frame,
+                "frame": frame,
+                "previous_epoch": str(self.previous),
+                "epoch": str(value),
+                "backward_seconds": str(magnitude),
+            }
         if self.previous_frame is not None and frame <= self.previous_frame:
             self.frame_regressions += 1
         self.previous, self.previous_frame = value, frame
@@ -55,10 +59,15 @@ class CaptureDiagnostics:
         residuals = Counter()
         if mode is not None and mode != "None":
             for value, count in self.offsets.items():
-                residuals["invalid" if value == "None" else str(Decimal(value) - Decimal(mode))] += count
-        return {"timestamp_regression_magnitudes_seconds": dict(self.regressions),
-                "maximum_backward_step_seconds": str(self.maximum_backward_step),
-                "packet_frame_regressions": self.frame_regressions,
-                "exact_clock_offsets_seconds": dict(self.offsets),
-                "modal_clock_offset_seconds": mode, "residuals_from_modal_offset_seconds": dict(residuals),
-                "recovery_authorized": False}
+                residuals[
+                    "invalid" if value == "None" else str(Decimal(value) - Decimal(mode))
+                ] += count
+        return {
+            "timestamp_regression_magnitudes_seconds": dict(self.regressions),
+            "maximum_backward_step_seconds": str(self.maximum_backward_step),
+            "packet_frame_regressions": self.frame_regressions,
+            "exact_clock_offsets_seconds": dict(self.offsets),
+            "modal_clock_offset_seconds": mode,
+            "residuals_from_modal_offset_seconds": dict(residuals),
+            "recovery_authorized": False,
+        }

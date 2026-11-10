@@ -146,8 +146,10 @@ class FitnessVector:
 
     def __post_init__(self) -> None:
         values = (
-            self.classification_error, self.benign_fpr,
-            self.current_risk, self.historical_unreliability,
+            self.classification_error,
+            self.benign_fpr,
+            self.current_risk,
+            self.historical_unreliability,
         )
         if any(not math.isfinite(v) or not 0 <= v <= 1 for v in values):
             raise ValueError("Fitness objectives must be finite values in [0, 1]")

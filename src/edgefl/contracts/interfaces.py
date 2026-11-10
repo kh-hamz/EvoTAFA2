@@ -4,8 +4,15 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from edgefl.contracts.records import (
-    ArtifactRef, ClientAssessment, ClientManifest, ClientUpdate,
-    Compatibility, Partition, PartitionRef, RoundResult, require_compatible,
+    ArtifactRef,
+    ClientAssessment,
+    ClientManifest,
+    ClientUpdate,
+    Compatibility,
+    Partition,
+    PartitionRef,
+    RoundResult,
+    require_compatible,
 )
 
 

@@ -11,8 +11,16 @@ from pathlib import Path
 from edgefl.data.schema import projected_time
 from edgefl.data.storage import sha256
 
-EXTRA_FIELDS = ("frame.number", "frame.time_epoch", "tcp.stream", "udp.stream",
-                "ip.proto", "tcp.flags", "udp.srcport", "udp.dstport")
+EXTRA_FIELDS = (
+    "frame.number",
+    "frame.time_epoch",
+    "tcp.stream",
+    "udp.stream",
+    "ip.proto",
+    "tcp.flags",
+    "udp.srcport",
+    "udp.dstport",
+)
 
 
 def run_tool(arguments: list[str], output: Path, timeout: int = 1800):
@@ -20,8 +28,9 @@ def run_tool(arguments: list[str], output: Path, timeout: int = 1800):
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("wb") as stdout, tempfile.TemporaryFile() as stderr:
         try:
-            result = subprocess.run(arguments, stdout=stdout, stderr=stderr,
-                                    timeout=timeout, check=False)
+            result = subprocess.run(
+                arguments, stdout=stdout, stderr=stderr, timeout=timeout, check=False
+            )
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise ValueError(f"Wireshark invocation failed: {type(exc).__name__}") from exc
         if result.returncode:
@@ -39,15 +48,40 @@ def tool_identity(name: str, work: Path) -> dict:
         raise ValueError(f"Missing Wireshark executable: {name}")
     output = work / (name + "-version.txt")
     run_tool([executable, "-v"], output, 30)
-    return {"path": executable, "sha256": sha256(Path(executable)),
-            "version": output.read_text(encoding="utf-8", errors="replace").splitlines()[0]}
+    return {
+        "path": executable,
+        "sha256": sha256(Path(executable)),
+        "version": output.read_text(encoding="utf-8", errors="replace").splitlines()[0],
+    }
 
 
 def extract(executable: str, capture: Path, names, work: Path, timeout=1800) -> Path:
-    fields = list(dict.fromkeys([*(name for name in names if name not in ("Attack_label", "Attack_type")),
-                                 *EXTRA_FIELDS]))
-    command = [executable, "-n", "-r", str(capture), "-T", "fields", "-E", "header=y",
-               "-E", "separator=/t", "-E", "quote=d", "-E", "occurrence=a", "-E", "aggregator=,"]
+    fields = list(
+        dict.fromkeys(
+            [
+                *(name for name in names if name not in ("Attack_label", "Attack_type")),
+                *EXTRA_FIELDS,
+            ]
+        )
+    )
+    command = [
+        executable,
+        "-n",
+        "-r",
+        str(capture),
+        "-T",
+        "fields",
+        "-E",
+        "header=y",
+        "-E",
+        "separator=/t",
+        "-E",
+        "quote=d",
+        "-E",
+        "occurrence=a",
+        "-E",
+        "aggregator=,",
+    ]
     for name in fields:
         command.extend(("-e", name))
     output = work / "packets.tsv"
@@ -60,7 +94,7 @@ def packet_rows(path: Path):
         reader = csv.DictReader(stream, delimiter="\t", strict=True)
         if not reader.fieldnames or len(reader.fieldnames) != len(set(reader.fieldnames)):
             raise ValueError("Missing/duplicate Wireshark field header")
-        if not {"frame.number","frame.time_epoch"} <= set(reader.fieldnames):
+        if not {"frame.number", "frame.time_epoch"} <= set(reader.fieldnames):
             raise ValueError("Missing required Wireshark fields")
         try:
             for row in reader:
@@ -74,7 +108,7 @@ def packet_rows(path: Path):
                 except (ValueError, ArithmeticError) as exc:
                     raise ValueError("Invalid packet identifier/timestamp") from exc
                 yield row
-        except (UnicodeError,csv.Error) as exc:
+        except (UnicodeError, csv.Error) as exc:
             raise ValueError("Invalid Wireshark field encoding/quoting") from exc
 
 
@@ -88,5 +122,7 @@ def clock_offset(source_time: str, epoch: str) -> float | None:
         return None
     hours, minutes, seconds = clock.split(":")
     source_seconds = int(hours) * 3600 + int(minutes) * 60 + float(seconds)
-    packet_seconds = instant.hour * 3600 + instant.minute * 60 + instant.second + instant.microsecond / 1e6
+    packet_seconds = (
+        instant.hour * 3600 + instant.minute * 60 + instant.second + instant.microsecond / 1e6
+    )
     return round((source_seconds - packet_seconds + 43200) % 86400 - 43200, 4)
