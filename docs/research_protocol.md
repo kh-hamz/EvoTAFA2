@@ -1,6 +1,26 @@
-# Research protocol — edgeiiot-fl-v1
+# Research protocol - edgeiiot-fl-v1
+
+The [2026-11-09 release contract](release_readiness.md) governs current software/evidence versions: tagged transformer/predictor policy v3, complete software-report v2 and verified resume-marker v2 contracts. Required identities, device coverage, immutable completion and fresh source checks govern eligibility. Capture recovery still requires its separate forensic policy review before new real B/C acceptance.
 
 ## Data protocol revision: edgeiiot-fl-v2, 2026-10-03
+
+The [approved Phase G specification](phase_g_implementation_plan.md) is implemented through
+the [experiment pipelines](phase_g.md). The primary matrix uses strict features, eight methods,
+two tasks and five matched seeds: 320 clean runs and 480 attack runs, totaling 800.
+Base features are a separate ablation. Focused ablations and sensitivity cases share registered
+reference cases and preserve explicit study memberships instead of forming a full Cartesian product.
+Development summaries use selection validation and paired seed differences with Student-t
+95% intervals. They do not constitute final-test results or guarantee convergence.
+Protocol B fold models may be prepared in G, while held-out capture scoring remains locked until H.
+CICIoT2023 replication is explicitly deferred; scoped G acceptance cannot claim that replication.
+
+Phase F follows the [approved search specification](phase_f_implementation_plan.md):
+pymoo 0.6.2, equal supported-class influence for the expertise seed, capped-simplex weights,
+actual aggregated-model trusted fitness, and fixed-zero equal-weight Pareto compromise.
+The default budget is 216 candidate requests (24 initial plus eight offspring generations).
+Candidate requests and actual inference counts are reported separately. Profile real model
+evaluation before scaling Phase G. Synthetic checks cannot establish real-data eligibility
+or a claim that the proposed method outperforms its comparators.
 
 Phase A foundation records remain version 1.0. Active Phase B/C data contracts are v2.
 The [stabilization plan](phase_bc_stabilization_plan.md) permits sparse server-scored clients,
@@ -178,7 +198,28 @@ with matched comparisons, and recorded with its rationale. No automatic budget c
 between methods or seeds and no budget selection from final-test results are permitted.
 The existing Phase H final freeze remains the boundary for final-test access.
 
-## Known feasibility issues handed to Phase B
+## Phase E numerical specification
+
+The approved [Phase E implementation specification](phase_e_implementation_plan.md) defines
+Steps 18-23. Quality is trusted macro-F1; expertise shrinks toward the parent with support scale
+50 and remains unsupported when trusted support is absent. Binary expertise means attack-type
+detection recall. Risk combines magnitude excess, median-direction disagreement and positive
+class-balanced trusted loss deterioration, with equal coefficients after clean median-to-p99
+normalization. It is not a maliciousness probability.
+
+Fit clean FedAvg normalization on development seeds 101/102 and independently audit 103, for
+the inherited round budget. Freeze calibration before adversarial comparisons and report
+specialist coverage and false flags. These seeds do not enter the five-seed comparison set.
+
+Poisoned rows and labels are fixed; targeted flips select the largest eligible training-supported
+attack class. Intermittent sign flips alternate five active/five honest rounds after round 11.
+All matched methods use a full clean first round. Adaptive scores are registered count times
+max(quality*(1-risk)*prior reputation,1e-6). Frozen weights retain first-round scores and only
+renormalize over valid participants. Reputation starts at 0.5, retains 90%, leaves absent clients
+unchanged and applies the declared 0.9*prior invalid-submission penalty after a successful round.
+No Phase F weight cap is imposed. See [the execution guide](phase_e.md) for edge cases and gates.
+
+## Historical Phase B feasibility notes
 
 DNN full-file counts are prior audit expectations, not freshly verified results.
 MITM source frame.time values and incomplete dates require semantic verification.

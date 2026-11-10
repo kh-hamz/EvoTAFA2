@@ -7,30 +7,33 @@ from pathlib import Path
 
 from edgefl.config import ConfigurationError, load_config, workspace_path
 from edgefl.pipelines.catalog import describe_pipelines
+from edgefl.pipelines.phaseB.phase_b_cli import COMMANDS, add_commands
+from edgefl.pipelines.phaseB.phase_b_cli import execute as execute_phase_b
+from edgefl.pipelines.phaseC.phase_c_cli import COMMANDS as PHASE_C_COMMANDS
+from edgefl.pipelines.phaseC.phase_c_cli import add_commands as add_phase_c_commands
+from edgefl.pipelines.phaseC.phase_c_cli import execute as execute_phase_c
+from edgefl.pipelines.phaseD.phase_d_cli import COMMANDS as PHASE_D_COMMANDS
+from edgefl.pipelines.phaseD.phase_d_cli import add_commands as add_phase_d_commands
+from edgefl.pipelines.phaseD.phase_d_cli import execute as execute_phase_d
+from edgefl.pipelines.phaseE.phase_e_cli import COMMANDS as PHASE_E_COMMANDS
+from edgefl.pipelines.phaseE.phase_e_cli import add_commands as add_phase_e_commands
+from edgefl.pipelines.phaseE.phase_e_cli import execute as execute_phase_e
+from edgefl.pipelines.phaseF.phase_f_cli import COMMANDS as PHASE_F_COMMANDS
+from edgefl.pipelines.phaseF.phase_f_cli import add_commands as add_phase_f_commands
+from edgefl.pipelines.phaseF.phase_f_cli import execute as execute_phase_f
+from edgefl.pipelines.phaseG.phase_g_cli import COMMANDS as PHASE_G_COMMANDS
+from edgefl.pipelines.phaseG.phase_g_cli import add_commands as add_phase_g_commands
+from edgefl.pipelines.phaseG.phase_g_cli import execute as execute_phase_g
 from edgefl.runs import initialize_foundation_run
-from edgefl.pipelines.phaseB.phase_b_cli import COMMANDS, add_commands, execute as execute_phase_b
-from edgefl.pipelines.phaseC.phase_c_cli import (COMMANDS as PHASE_C_COMMANDS,
-                                          add_commands as add_phase_c_commands,
-                                          execute as execute_phase_c)
-from edgefl.pipelines.phaseD.phase_d_cli import (COMMANDS as PHASE_D_COMMANDS,
-                                         add_commands as add_phase_d_commands,
-                                         execute as execute_phase_d)
-from edgefl.pipelines.phaseE.phase_e_cli import (COMMANDS as PHASE_E_COMMANDS,
-                                         add_commands as add_phase_e_commands,
-                                         execute as execute_phase_e)
-from edgefl.pipelines.phase_f_cli import (COMMANDS as PHASE_F_COMMANDS,
-                                         add_commands as add_phase_f_commands,
-                                         execute as execute_phase_f)
-from edgefl.pipelines.phaseG.phase_g_cli import (COMMANDS as PHASE_G_COMMANDS,
-                                               add_commands as add_phase_g_commands,
-                                               execute as execute_phase_g)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workspace", type=Path, default=Path.cwd())
     sub = parser.add_subparsers(dest="command", required=True)
-    validate = sub.add_parser("validate-config", help="Validate only; no output files or dataset access")
+    validate = sub.add_parser(
+        "validate-config", help="Validate only; no output files or dataset access"
+    )
     validate.add_argument("--config", default="configs/phase_a.json")
     sub.add_parser("pipelines", help="Show available/planned pipeline boundaries")
     initialize = sub.add_parser("init-run", help="Create a foundation record, not a training run")
@@ -47,7 +50,12 @@ def main(argv: list[str] | None = None) -> int:
         if args.command in PHASE_G_COMMANDS:
             result = execute_phase_g(args)
             print(json.dumps(result, indent=2))
-            return 1 if result.get("status") in ("FAIL", "UNSUCCESSFUL", "UNRESOLVED", "BLOCKED", "INCOMPLETE") else 0
+            return (
+                1
+                if result.get("status")
+                in ("FAIL", "UNSUCCESSFUL", "UNRESOLVED", "BLOCKED", "INCOMPLETE")
+                else 0
+            )
         if args.command in PHASE_F_COMMANDS:
             result = execute_phase_f(args)
             print(json.dumps(result, indent=2))

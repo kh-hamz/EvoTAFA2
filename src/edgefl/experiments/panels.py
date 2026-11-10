@@ -1,12 +1,14 @@
 """Immutable trusted subviews; source membership and label vocabulary are retained."""
-from collections import Counter
+
 import hashlib
 import math
+from collections import Counter
+
 from edgefl.contracts.phase_g import digest
 
 
-def select_panel(rows, profiles, fraction=1., missing_class=False):
-    if fraction not in (.25, .5, 1.) or not rows:
+def select_panel(rows, profiles, fraction=1.0, missing_class=False):
+    if fraction not in (0.25, 0.5, 1.0) or not rows:
         raise ValueError("Invalid/empty trusted panel")
     if len({r["observation_id"] for r in rows}) != len(rows):
         raise ValueError("Duplicate trusted observation")
@@ -24,15 +26,26 @@ def select_panel(rows, profiles, fraction=1., missing_class=False):
     for label in sorted(support):
         if label == removed:
             continue
-        group = sorted((r for r in rows if r["original"] == label),
-                       key=lambda r: (hashlib.sha256(r["observation_id"].encode()).hexdigest(), r["observation_id"]))
-        chosen.extend(group[:math.floor(fraction * len(group))])
+        group = sorted(
+            (r for r in rows if r["original"] == label),
+            key=lambda r: (
+                hashlib.sha256(r["observation_id"].encode()).hexdigest(),
+                r["observation_id"],
+            ),
+        )
+        chosen.extend(group[: math.floor(fraction * len(group))])
     chosen.sort(key=lambda r: r["row"])
     actual = Counter(r["original"] for r in chosen)
     if not actual["Normal"] or not any(n for label, n in actual.items() if label != "Normal"):
         raise ValueError("UNSUCCESSFUL: derived trusted panel lacks benign/attack support")
-    value = {"schema_version": "phase-g.panel.v1", "fraction": fraction, "removed_class": removed,
-             "rows": chosen, "reference_support": dict(support), "actual_support": dict(actual)}
+    value = {
+        "schema_version": "phase-g.panel.v1",
+        "fraction": fraction,
+        "removed_class": removed,
+        "rows": chosen,
+        "reference_support": dict(support),
+        "actual_support": dict(actual),
+    }
     value["panel_id"] = digest(value)
     return value
 
@@ -40,11 +53,16 @@ def select_panel(rows, profiles, fraction=1., missing_class=False):
 class IndexedRows:
     def __init__(self, source, indices):
         self.source, self.indices = source, tuple(indices)
-        if len(set(indices)) != len(indices) or any(type(i) is not int or not 0 <= i < len(source) for i in indices):
+        if len(set(indices)) != len(indices) or any(
+            type(i) is not int or not 0 <= i < len(source) for i in indices
+        ):
             raise ValueError("Invalid trusted subset indices")
 
-    def __len__(self): return len(self.indices)
-    def __getitem__(self, index): return self.source[self.indices[index]]
+    def __len__(self):
+        return len(self.indices)
+
+    def __getitem__(self, index):
+        return self.source[self.indices[index]]
 
 
 class ScopedLearningData:

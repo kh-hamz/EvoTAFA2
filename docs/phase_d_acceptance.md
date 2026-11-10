@@ -1,5 +1,9 @@
 # Phase D acceptance evidence
 
+> Distribution note (2026-11-09): paths labeled local material refer to historical generated evidence or separately acquired dataset attachments. They are not packaged release dependencies or current acceptance. Use the current release-readiness and software-release-check guides for executable requirements.
+
+Current acceptance follows the [2026-11-09 release contract](release_readiness.md). Counts and dated results below are historical. Current learning requires newly completed v2 evidence for every required identity in its explicit device profile; G additionally needs the unmocked post-suite acceptance smoke.
+
 Date: 2026-10-05.
 
 ## Status
@@ -32,8 +36,8 @@ Command: `.venv/Scripts/python.exe scripts/check_phase_d.py`
 Result: **107 tests in 245.969 seconds, OK**, exit code 0. This comprises the existing
 89 Phase A-C/stabilization tests and 18 Phase D tests. No tests were skipped.
 
-- [Full test log](../reports/generated/phase_d_tests.txt)
-- [Machine-readable regression evidence](../reports/generated/phase_d_tests.json)
+- Full test log (local material, excluded from source release: `../reports/generated/phase_d_tests.txt`)
+- Machine-readable regression evidence (local material, excluded from source release: `../reports/generated/phase_d_tests.json`)
 
 The test evidence includes:
 
@@ -71,8 +75,8 @@ No real Phase C completion exists. Consequently, no real Phase D initialization,
 run or acceptance report was authorized or published. Temporary fixture results are test
 evidence and are not a replacement for those real gates.
 
-The pending [capture-recovery review](../reports/generated/capture_recovery_review_2026-10-03/review.md)
-and [B/C stabilization acceptance](../reports/generated/phase_bc_stabilization_acceptance_2026-10-03.md)
+The pending capture-recovery review (local material, excluded from source release: `../reports/generated/capture_recovery_review_2026-10-03/review.md`)
+and B/C stabilization acceptance (local material, excluded from source release: `../reports/generated/phase_bc_stabilization_acceptance_2026-10-03.md`)
 retain their status. Recovery and real-data regeneration require their separately agreed
 process. Phase D commands enforce the existing source-verified gate on entry and resume.
 
@@ -88,3 +92,13 @@ current passing regression evidence plus all eight reviewed methods for its decl
 A successful scope does not authorize a different task, fold, scenario, feature variant or seed.
 
 No repository push was performed.
+
+## Phase E integration follow-up
+
+The Phase E shared-session extraction has a fresh A-D regression result: 107 tests passed,
+with zero failures, errors or skips. Its current implementation fingerprint is
+`5630159422f6f18c0838d91ab92b13cfecf8d40e762d33f47f22213a8ce83cb1`.
+The full A-E suite passed 134 tests; see [Phase E acceptance](phase_e_acceptance.md).
+Earlier results above retain their historical meaning. Previous generated test reports are
+preserved in `reports/generated/history/`. Old D run artifacts are not retagged; regenerate
+affected artifacts under the current implementation before using them as E prerequisites.

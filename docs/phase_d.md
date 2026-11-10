@@ -1,8 +1,16 @@
 # Phase D learning pipelines
 
+The [current release contract](release_readiness.md) governs complete source distribution, supervised v2 software evidence, explicit CPU/CUDA profiles, typed lineage and verified v2 resume diagnostics.
+
 Scope: roadmap Steps 14-17. See the [implementation specification](phase_d_implementation_plan.md)
 and [readiness refinement](phase_d_readiness_refinement_plan.md). Phase D implements clean
-baselines; E-H remain planned. Runtime availability does not establish real-data acceptance.
+baselines. Phase E adds separate [trust pipelines](phase_e.md); Phase F adds
+[pymoo search pipelines](phase_f.md). G-H remain planned.
+
+Phase F compatibility: the shared engine now recognizes a failed RoundResult before publishing
+a successful round. D's numerical algorithms are unchanged, but its implementation fingerprint
+changes. Regenerate affected D artifacts and downstream E calibration/acceptance before reuse.
+Runtime availability does not establish real-data acceptance.
 
 ## Environment
 
@@ -19,6 +27,11 @@ CUDA is explicit in configs/phase_d.json. Unavailable CUDA fails rather than sil
 switching devices. A separate CPU config uses device=cpu and threads=1 for correctness
 tests. Model/data dtype is Float32; diagnostic reductions use Float64. Determinism is
 scoped to the recorded environment. No training dependency is imported by A-C CLI routing.
+
+Phase E extracts `learning.federated.BaselineSession` and injects its own session into the
+shared engine. D's clean behavior and contracts remain intact. This changes the D implementation
+hash, so earlier completions and test reports are historical evidence, not current authorization.
+Regenerate affected artifacts before using them for E; do not rewrite their hashes.
 
 ## Commands and dependencies
 

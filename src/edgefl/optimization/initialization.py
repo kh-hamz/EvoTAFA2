@@ -1,9 +1,13 @@
 """Mixed research seeds and bounded deterministic population refill."""
+
 import math
+
 import numpy as np
-from edgefl.optimization.chromosomes import project, identity
-from edgefl.trust.aggregation import adaptive_weights
+
 from edgefl.contracts.phase_f import SearchFailure
+from edgefl.optimization.chromosomes import identity, project
+from edgefl.trust.aggregation import adaptive_weights
+
 
 def expertise_weights(clients, assessments):
     entries = {a.client_id: {e.label: e for e in a.expertise} for a in assessments}
@@ -18,13 +22,20 @@ def expertise_weights(clients, assessments):
                 raise ValueError("Unsupported expertise must be null")
             unsupported.append(label)
             continue
-        if any(e.score is None or not math.isfinite(e.score) or not 0 <= e.score <= 1 for e in column):
+        if any(
+            e.score is None or not math.isfinite(e.score) or not 0 <= e.score <= 1 for e in column
+        ):
             raise ValueError("Invalid supported expertise")
         scores = np.array([e.score for e in column])
-        contributions.append(scores / scores.sum() if scores.sum() else np.full(len(clients), 1 / len(clients)))
-    return (np.mean(contributions, axis=0) if contributions else np.full(len(clients), 1 / len(clients))), unsupported
+        contributions.append(
+            scores / scores.sum() if scores.sum() else np.full(len(clients), 1 / len(clients))
+        )
+    return (
+        np.mean(contributions, axis=0) if contributions else np.full(len(clients), 1 / len(clients))
+    ), unsupported
 
-def refill(clients, existing, size, rng, multiplier=100, excluded=(), cap=.5):
+
+def refill(clients, existing, size, rng, multiplier=100, excluded=(), cap=0.5):
     result = [project(x, cap) for x in existing]
     seen = {identity(clients, x, cap) for x in (*excluded, *result)}
     attempts = 0
@@ -36,11 +47,17 @@ def refill(clients, existing, size, rng, multiplier=100, excluded=(), cap=.5):
             result.append(x)
             seen.add(key)
     if len(result) != size:
-        raise SearchFailure(f"Unsuccessful unique-population refill: {len(result)}/{size} after {attempts} attempts; not proof of infeasibility")
+        raise SearchFailure(
+            f"Unsuccessful unique-population refill: {len(result)}/{size} after {attempts} attempts; not proof of infeasibility"
+        )
     return np.asarray(result), attempts
 
-def initialize(clients, counts, assessments, previous, size, rng, floor=1e-6, multiplier=100, policy=None):
+
+def initialize(
+    clients, counts, assessments, previous, size, rng, floor=1e-6, multiplier=100, policy=None
+):
     from edgefl.optimization.policies import SearchPolicy
+
     policy = policy or SearchPolicy()
     counts_array = np.array([counts[c] for c in clients], dtype=float)
     if np.any(counts_array <= 0):
@@ -48,8 +65,12 @@ def initialize(clients, counts, assessments, previous, size, rng, floor=1e-6, mu
     sample = counts_array / counts_array.sum()
     adaptive = adaptive_weights(assessments, counts, floor, policy.direct_risk)
     expert, unsupported = expertise_weights(clients, assessments)
-    seeds = [("fedavg", sample), ("uniform", np.full(len(clients), 1 / len(clients))),
-             ("adaptive", [adaptive[c] for c in clients]), ("expertise", expert)]
+    seeds = [
+        ("fedavg", sample),
+        ("uniform", np.full(len(clients), 1 / len(clients))),
+        ("adaptive", [adaptive[c] for c in clients]),
+        ("expertise", expert),
+    ]
     if policy.initialization == "no_expertise":
         seeds = [(n, v) for n, v in seeds if n != "expertise"]
     if policy.initialization == "uniform_random":
@@ -65,8 +86,15 @@ def initialize(clients, counts, assessments, previous, size, rng, floor=1e-6, mu
         key = identity(clients, x, policy.cap)
         unique.setdefault(key, x)
         origins.setdefault(key, []).append(name)
-    population, attempts = refill(clients, list(unique.values()), size, rng, multiplier, cap=policy.cap)
+    population, attempts = refill(
+        clients, list(unique.values()), size, rng, multiplier, cap=policy.cap
+    )
     for x in population:
         origins.setdefault(identity(clients, x, policy.cap), ["random"])
-    return population, {"origins": origins, "unsupported_classes": unsupported, "refill_attempts": attempts,
-                        "duplicate_seed_count": len(seeds) - len(unique), "previous_available": previous is not None}
+    return population, {
+        "origins": origins,
+        "unsupported_classes": unsupported,
+        "refill_attempts": attempts,
+        "duplicate_seed_count": len(seeds) - len(unique),
+        "previous_available": previous is not None,
+    }

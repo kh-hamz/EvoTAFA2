@@ -1,5 +1,7 @@
 # Phase D readiness refinement specification
 
+> Distribution note (2026-11-09): paths labeled local material refer to historical generated evidence or separately acquired dataset attachments. They are not packaged release dependencies or current acceptance. Use the current release-readiness and software-release-check guides for executable requirements.
+
 Date: 2026-10-04. Status: documentation refinement applied; Phase D-H runtime implementation remains planned.
 
 ## Agreed decisions
@@ -87,8 +89,8 @@ expectations, consuming its verified bundle. Reject absent, stale, incompatible 
 ineligible inputs. No warning-only fallback, direct-CSV bypass or manual eligibility
 override is permitted. Synthetic component tests cannot authorize real-data experiments.
 
-Capture recovery remains at the [agreed evidence-review checkpoint](../reports/generated/capture_recovery_review_2026-10-03/review.md).
-The [B/C acceptance report](../reports/generated/phase_bc_stabilization_acceptance_2026-10-03.md)
+Capture recovery remains at the agreed evidence-review checkpoint (local material, excluded from source release: `../reports/generated/capture_recovery_review_2026-10-03/review.md`).
+The B/C acceptance report (local material, excluded from source release: `../reports/generated/phase_bc_stabilization_acceptance_2026-10-03.md`)
 records 89 passing tests and the unresolved real-data gate; this refinement does not update
 that historical count or claim a real-data PASS.
 

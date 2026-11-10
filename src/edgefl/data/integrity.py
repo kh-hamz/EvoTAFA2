@@ -14,6 +14,14 @@ class VerificationContext:
     completions: dict = field(default_factory=dict)
 
 
+def assert_registry_sources(config, reference, context=None):
+    context = context if context is not None else VerificationContext()
+    if reference["sha256"] not in context.registries:
+        registry = read_json(checked(config.workspace, reference, "registry"))
+        verify_sources(config.workspace, registry)
+        context.registries.add(reference["sha256"])
+
+
 def assert_registered_sources(config, completion, context=None):
     context = context if context is not None else VerificationContext()
     pending, seen, found = [completion], set(), False
@@ -26,10 +34,7 @@ def assert_registered_sources(config, completion, context=None):
         if metadata["stage"] == "audit":
             reference = metadata["artifacts"]["registry"]
             found = True
-            if reference["sha256"] not in context.registries:
-                registry = read_json(checked(config.workspace, reference, "registry"))
-                verify_sources(config.workspace, registry)
-                context.registries.add(reference["sha256"])
+            assert_registry_sources(config, reference, context)
         for reference in metadata["inputs"].values():
             if reference["role"] == "completion":
                 pending.append(checked(config.workspace, reference, "completion"))

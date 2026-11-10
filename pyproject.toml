@@ -11,7 +11,7 @@ dependencies = ["jsonschema==4.23.0"]
 
 [project.optional-dependencies]
 optimization = ["pymoo==0.6.2"]
-training = ["torch==2.10.0", "numpy==2.5.3", "psutil==7.2.2"]
+training = ["torch==2.10.0", "numpy==2.5.3", "psutil==7.2.2", "filelock==3.32.3"]
 
 [project.scripts]
 edgefl = "edgefl.cli:main"
@@ -28,3 +28,6 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]
+# The formatter wraps code at 100 columns. Long messages and immutable SQL/JSON
+# strings remain intact rather than adding splits purely for a character count.
+ignore = ["E501"]

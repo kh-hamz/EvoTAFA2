@@ -1,19 +1,32 @@
 """Search runtime identity, objective diagnostics and sampled process memory."""
+
 import importlib.metadata
 import platform
 import threading
-from pathlib import Path
-import psutil
+
 import numpy as np
+import psutil
+
+from edgefl.config import require_source_checkout
+
 
 def environment():
-    lock = Path(__file__).resolve().parents[3] / "requirements-phase-f.lock"
-    pins = dict(line.strip().split("==", 1) for line in lock.read_text(encoding="utf-8").splitlines() if "==" in line)
+    lock = require_source_checkout() / "requirements-phase-f.lock"
+    pins = dict(
+        line.strip().split("==", 1)
+        for line in lock.read_text(encoding="utf-8").splitlines()
+        if "==" in line
+    )
     values = {p: importlib.metadata.version(p) for p in (*pins, "numpy")}
     if any(values[p] != version for p, version in pins.items()):
         raise ValueError("Search environment differs from requirements-phase-f.lock")
-    return {"packages": values, "platform": platform.platform(), "processor": platform.processor(),
-            "python": platform.python_version()}
+    return {
+        "packages": values,
+        "platform": platform.platform(),
+        "processor": platform.processor(),
+        "python": platform.python_version(),
+    }
+
 
 def correlations(candidates):
     valid = [list(vars(c.objectives).values()) for c in candidates if c.feasible]
@@ -33,8 +46,9 @@ def correlations(candidates):
         matrix.append(row)
     return matrix
 
+
 class MemoryMonitor:
-    def __init__(self, interval=.01):
+    def __init__(self, interval=0.01):
         self.interval, self.peak = interval, 0
         self.stop = threading.Event()
 

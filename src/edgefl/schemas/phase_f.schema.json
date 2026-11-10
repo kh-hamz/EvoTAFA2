@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "scope",
+    "phase_e_config",
+    "output",
+    "population_size",
+    "offspring_generations",
+    "weight_cap",
+    "crossover_probability",
+    "crossover_eta",
+    "mutation_eta",
+    "refill_multiplier"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "phase-f.v1"
+    },
+    "scope": {
+      "const": "phase_f"
+    },
+    "phase_e_config": {
+      "type": "string",
+      "minLength": 1
+    },
+    "output": {
+      "type": "string",
+      "minLength": 1
+    },
+    "population_size": {
+      "type": "integer",
+      "minimum": 6,
+      "multipleOf": 2
+    },
+    "offspring_generations": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "weight_cap": {
+      "const": 0.5
+    },
+    "crossover_probability": {
+      "const": 0.9
+    },
+    "crossover_eta": {
+      "const": 20
+    },
+    "mutation_eta": {
+      "const": 20
+    },
+    "refill_multiplier": {
+      "const": 100
+    }
+  }
+}

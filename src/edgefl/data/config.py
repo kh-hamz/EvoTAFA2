@@ -5,7 +5,13 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
-from edgefl.config import Configuration, ConfigurationError, canonical_json, workspace_path
+from edgefl.config import (
+    Configuration,
+    ConfigurationError,
+    canonical_json,
+    normalize_configuration_numbers,
+    workspace_path,
+)
 from edgefl.data.storage import read_json
 
 
@@ -14,7 +20,7 @@ def load(path: Path, root: Path) -> Configuration:
     source = path.resolve()
     if not source.is_relative_to(root):
         raise ConfigurationError("Phase B configuration must be inside the workspace")
-    value = read_json(source)
+    value = normalize_configuration_numbers(read_json(source))
     schema = json.loads((Path(__file__).parents[1] / "schemas/phase_b.schema.json").read_text())
     errors = list(Draft202012Validator(schema).iter_errors(value))
     if errors:
@@ -24,10 +30,26 @@ def load(path: Path, root: Path) -> Configuration:
     source_root = workspace_path(root, value["source_root"])
     if not source_root.is_relative_to(archive):
         raise ConfigurationError("source_root must be inside archive")
-    protected = [archive, *(root / name for name in
-                  ("src", "tests", "configs", "scripts", "docs", ".git", ".venv", ".agents", ".codex"))]
-    if any(output.is_relative_to(p.resolve()) or p.resolve().is_relative_to(output)
-           for p in protected):
+    protected = [
+        archive,
+        *(
+            root / name
+            for name in (
+                "src",
+                "tests",
+                "configs",
+                "scripts",
+                "docs",
+                ".git",
+                ".venv",
+                ".agents",
+                ".codex",
+            )
+        ),
+    ]
+    if any(
+        output.is_relative_to(p.resolve()) or p.resolve().is_relative_to(output) for p in protected
+    ):
         raise ConfigurationError("Phase B output overlaps protected inputs")
     for selected in value["selected"].values():
         if not workspace_path(root, selected).is_relative_to(archive):

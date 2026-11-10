@@ -4,14 +4,16 @@ import math
 import time
 from dataclasses import dataclass, field
 from typing import Protocol
+
 import torch
+
 from edgefl.config import workspace_path
-from edgefl.contracts.records import ClientManifest, PartitionRef, Partition, RoundResult
-from edgefl.contracts.interfaces import TrainingRequest, AggregationRequest
+from edgefl.contracts.interfaces import AggregationRequest, TrainingRequest
+from edgefl.contracts.records import ClientManifest, Partition, PartitionRef, RoundResult
 from edgefl.learning import checkpoints
-from edgefl.learning.training import LocalTrainer, ServerReference
 from edgefl.learning.aggregation import BaselineAggregator
 from edgefl.learning.metrics import magnitude
+from edgefl.learning.training import LocalTrainer, ServerReference
 from edgefl.reproducibility import derive_seed
 
 
@@ -38,20 +40,47 @@ class BaselineSession:
         self.values = config.values
         self.clients = {c: data.view("local_train", c) for c in data.clients}
         self.counts = {c: len(v) for c, v in self.clients.items()}
-        self.trainer = LocalTrainer(config.workspace, directory, self.clients, comp, self.values, seed,
-                                    self.values["fedprox_mu"] if method == "fedprox" else 0)
-        self.root_service = ServerReference(data.view("trusted"), self.values, seed, comp) if method == "fltrust" else None
+        self.trainer = LocalTrainer(
+            config.workspace,
+            directory,
+            self.clients,
+            comp,
+            self.values,
+            seed,
+            self.values["fedprox_mu"] if method == "fedprox" else 0,
+        )
+        self.root_service = (
+            ServerReference(data.view("trusted"), self.values, seed, comp)
+            if method == "fltrust"
+            else None
+        )
 
     def select(self, current):
-        generator = torch.Generator().manual_seed(derive_seed(self.seed, "participation", round_id=current))
+        generator = torch.Generator().manual_seed(
+            derive_seed(self.seed, "participation", round_id=current)
+        )
         n = max(1, math.ceil(len(self.data.clients) * self.values["participation"]))
-        return sorted(self.data.clients[i] for i in torch.randperm(len(self.data.clients), generator=generator).tolist()[:n])
+        return sorted(
+            self.data.clients[i]
+            for i in torch.randperm(len(self.data.clients), generator=generator).tolist()[:n]
+        )
 
     def request(self, client, current, parent_ref):
-        manifest = ClientManifest(client, self.data_ref, PartitionRef(self.data_ref, Partition.LOCAL_TRAIN),
-                                  PartitionRef(self.data_ref, Partition.LOCAL_VALIDATION), (), self.seed)
-        return TrainingRequest(manifest, current, parent_ref, self.comp,
-                               derive_seed(self.seed, "minibatch", client=client, round_id=current))
+        manifest = ClientManifest(
+            client,
+            self.data_ref,
+            PartitionRef(self.data_ref, Partition.LOCAL_TRAIN),
+            PartitionRef(self.data_ref, Partition.LOCAL_VALIDATION),
+            (),
+            self.seed,
+        )
+        return TrainingRequest(
+            manifest,
+            current,
+            parent_ref,
+            self.comp,
+            derive_seed(self.seed, "minibatch", client=client, round_id=current),
+        )
 
     def root_update(self, parent, current):
         if self.root_service is None:
@@ -67,14 +96,39 @@ class BaselineSession:
         for client in self.select(current):
             update = self.trainer.train(self.request(client, current, parent_ref))
             updates.append(update)
-            delta = checkpoints.load(workspace_path(self.config.workspace, update.delta.path), update.delta.sha256)["delta"]
-            reports[client] = {**self.trainer.diagnostics[client], "update": magnitude(delta, parent), "transmitted_bytes": update.transmitted_bytes}
+            delta = checkpoints.load(
+                workspace_path(self.config.workspace, update.delta.path), update.delta.sha256
+            )["delta"]
+            reports[client] = {
+                **self.trainer.diagnostics[client],
+                "update": magnitude(delta, parent),
+                "transmitted_bytes": update.transmitted_bytes,
+            }
         root, root_report, root_seconds = self.root_update(parent, current)
-        aggregate = BaselineAggregator(self.config.workspace, self.directory, self.method, self.counts, self.values["trim_fraction"], root)
-        request = AggregationRequest(current, parent_ref, self.comp, tuple(updates), (),
-                                     PartitionRef(self.data_ref, Partition.TRUSTED) if self.root_service else None,
-                                     derive_seed(self.seed, "evolution", round_id=current))
-        return FederatedRound(aggregate.aggregate(request), reports, sum(u.training_seconds for u in updates), root_report, root_seconds)
+        aggregate = BaselineAggregator(
+            self.config.workspace,
+            self.directory,
+            self.method,
+            self.counts,
+            self.values["trim_fraction"],
+            root,
+        )
+        request = AggregationRequest(
+            current,
+            parent_ref,
+            self.comp,
+            tuple(updates),
+            (),
+            PartitionRef(self.data_ref, Partition.TRUSTED) if self.root_service else None,
+            derive_seed(self.seed, "evolution", round_id=current),
+        )
+        return FederatedRound(
+            aggregate.aggregate(request),
+            reports,
+            sum(u.training_seconds for u in updates),
+            root_report,
+            root_seconds,
+        )
 
     def state_dict(self):
         return {}
