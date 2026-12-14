@@ -23,12 +23,12 @@ MISSING = canonical_json(["missing"])
 OTHER = canonical_json(["other"])
 
 
-def _category(field, raw):
-    return canonical_json(["value", canonical(field, raw)]) if raw.strip() else MISSING
+def _category(field, raw, canonicalizer=canonical):
+    return canonical_json(["value", canonicalizer(field, raw)]) if raw.strip() else MISSING
 
 
-def _numeric(field: str, raw: str) -> float | None:
-    value = canonical(field, raw)
+def _numeric(field: str, raw: str, canonicalizer=canonical) -> float | None:
+    value = canonicalizer(field, raw)
     if raw.strip() == "":
         return None
     try:
@@ -50,14 +50,16 @@ class RunningStat:
     minimum: float | None = None
     maximum: float | None = None
 
-    def observe(self, value: float | None) -> None:
+    def observe(self, value: float | None, weight: int = 1) -> None:
+        if type(weight) is not int or weight < 1:
+            raise ValueError("Observation weight must be a positive integer")
         if value is None:
-            self.missing += 1
+            self.missing += weight
             return
-        self.count += 1
+        self.count += weight
         delta = value - self.mean
-        self.mean += delta / self.count
-        self.m2 += delta * (value - self.mean)
+        self.mean += delta * weight / self.count
+        self.m2 += delta * (value - self.mean) * weight
         self.minimum = value if self.minimum is None else min(self.minimum, value)
         self.maximum = value if self.maximum is None else max(self.maximum, value)
 
@@ -76,19 +78,31 @@ class PreprocessorTrainer:
         strict: set[str],
         max_categories: int,
         database_path: Path,
+        field_definitions: dict | None = None,
     ):
         unknown = (exclusions | strict) - set(names) - MANDATORY_EXCLUSIONS
         if unknown:
             raise ValueError(
                 "Configured preprocessing fields absent from source: " + ", ".join(sorted(unknown))
             )
+        self.field_definitions = field_definitions
+        self.canonicalizer = (
+            canonical if field_definitions is None else lambda field, raw: raw.strip()
+        )
+        numeric_fields = (
+            NUMERIC
+            if field_definitions is None
+            else {field for field, kind in field_definitions.items() if kind == "numeric"}
+        )
         self.names = names
         self.exclusions = exclusions
         self.strict = strict
         self.max_categories = max_categories
-        self.numeric = tuple(name for name in names if name not in exclusions and name in NUMERIC)
+        self.numeric = tuple(
+            name for name in names if name not in exclusions and name in numeric_fields
+        )
         self.categorical = tuple(
-            name for name in names if name not in exclusions and name not in NUMERIC
+            name for name in names if name not in exclusions and name not in numeric_fields
         )
         self.stats = {name: RunningStat() for name in self.numeric}
         self.labels = Counter()
@@ -98,20 +112,23 @@ class PreprocessorTrainer:
             "CREATE TABLE categories(field TEXT,value TEXT,n INTEGER,PRIMARY KEY(field,value)) WITHOUT ROWID"
         )
 
-    def observe(self, values: tuple[str, ...], label: str) -> None:
+    def observe(self, values: tuple[str, ...], label: str, weight: int = 1) -> None:
+        if type(weight) is not int or weight < 1:
+            raise ValueError("Observation weight must be a positive integer")
         fields = dict(zip(self.names, values, strict=True))
         for name in self.numeric:
-            self.stats[name].observe(_numeric(name, fields[name]))
+            self.stats[name].observe(_numeric(name, fields[name], self.canonicalizer), weight)
         for name in self.categorical:
-            value = _category(name, fields[name])
+            value = _category(name, fields[name], self.canonicalizer)
             self.db.execute(
-                """INSERT INTO categories VALUES (?,?,1)
-                ON CONFLICT(field,value) DO UPDATE SET n=n+1""",
-                (name, value),
+                """INSERT INTO categories VALUES (?,?,?)
+                ON CONFLICT(field,value) DO UPDATE SET n=n+excluded.n""",
+                (name, value, weight),
             )
-        self.labels[label] += 1
-        self.observations += 1
-        if self.observations % 10000 == 0:
+        self.labels[label] += weight
+        previous_observations = self.observations
+        self.observations += weight
+        if previous_observations // 10000 != self.observations // 10000:
             self.db.commit()
 
     def _variant(self, name: str, extra_exclusions: set[str]) -> dict:
@@ -214,6 +231,8 @@ class PreprocessorTrainer:
             "scaling": "standard",
             "categorical_encoding": "bounded_one_hot.tagged.v1",
         }
+        if self.field_definitions is not None:
+            result["field_definitions"] = self.field_definitions
         return result
 
     def close(self) -> None:
@@ -231,6 +250,11 @@ class FrozenPreprocessor:
             raise ValueError(
                 "Unsupported transformer schema; regenerate preprocessing with tagged categories"
             )
+        self.canonicalizer = (
+            canonical
+            if "field_definitions" not in specification
+            else lambda field, raw: raw.strip()
+        )
         self.specification = specification
         self.names = tuple(specification["input_fields"])
         for variant in specification["variants"].values():
@@ -278,12 +302,12 @@ class FrozenPreprocessor:
             field = descriptor["source"]
             if descriptor["kind"] == "numeric":
                 rule = spec["numeric"][field]
-                value = _numeric(field, fields[field])
+                value = _numeric(field, fields[field], self.canonicalizer)
                 value = rule["impute"] if value is None else value
                 output.append((value - rule["mean"]) / rule["scale"])
             else:
                 rule = spec["categorical"][field]
-                value = _category(field, fields[field])
+                value = _category(field, fields[field], self.canonicalizer)
                 detail = descriptor["detail"]
                 if detail == OTHER:
                     output.append(float(value not in rule["categories"]))

@@ -23,12 +23,18 @@ def summarize(confusion, loss_sum=0.0):
     }
 
 
-def evaluate(model, data, classes, benign_index, batch_size, device, role):
+def evaluate(model, data, classes, benign_index, batch_size, device, role, on_batch=None):
     confusion = torch.zeros((classes, classes), dtype=torch.int64)
     loss_sum = 0.0
     model.eval()
     with torch.inference_mode():
-        for x, y in DataLoader(data, batch_size=batch_size, shuffle=False, num_workers=0):
+        for x, y in DataLoader(
+            data,
+            batch_size=batch_size,
+            shuffle=False,
+            num_workers=0,
+            collate_fn=getattr(data, "collate_batch", None),
+        ):
             logits = model(x.to(device))
             if not torch.isfinite(logits).all():
                 raise ValueError("Nonfinite evaluation logits")
@@ -39,6 +45,8 @@ def evaluate(model, data, classes, benign_index, batch_size, device, role):
             confusion += torch.bincount(
                 y * classes + predictions, minlength=classes * classes
             ).reshape(classes, classes)
+            if on_batch is not None:
+                on_batch(predictions, y)
     report = summarize(confusion, loss_sum)
     benign = int(confusion[benign_index].sum())
     report.update(

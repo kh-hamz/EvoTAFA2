@@ -15,21 +15,45 @@ from edgefl.reproducibility import derive_seed
 
 def adam(model, values):
     return torch.optim.Adam(
-        model.parameters(), lr=values["learning_rate"], weight_decay=0, foreach=False
+        model.parameters(),
+        lr=values["learning_rate"],
+        weight_decay=0,
+        foreach=False,
+        fused=values.get("adam_backend") == "fused_cuda",
     )
 
 
 def train_epochs(
-    model, data, optimizer, values, seed, client, round_id, epochs, parent=None, mu=0.0
+    model,
+    data,
+    optimizer,
+    values,
+    seed,
+    client,
+    round_id,
+    epochs,
+    parent=None,
+    mu=0.0,
+    class_weights=None,
 ):
     if len(data) == 0:
         raise ValueError("Empty training view")
     device = values["device"]
+    weights = None
+    if class_weights is not None:
+        weights = torch.as_tensor(class_weights, dtype=torch.float32, device=device)
+        if weights.ndim != 1 or not torch.isfinite(weights).all() or not (weights > 0).all():
+            raise ValueError("Class weights must be positive finite float32 values")
     generator = torch.Generator().manual_seed(
         derive_seed(seed, "minibatch", client=client, round_id=round_id)
     )
     loader = DataLoader(
-        data, batch_size=values["batch_size"], shuffle=True, generator=generator, num_workers=0
+        data,
+        batch_size=values["batch_size"],
+        shuffle=True,
+        generator=generator,
+        num_workers=0,
+        collate_fn=getattr(data, "collate_batch", None),
     )
     references = {k: v.detach().to(device) for k, v in (parent or {}).items()}
     loss_total, ce_total, observations = 0.0, 0.0, 0
@@ -38,7 +62,7 @@ def train_epochs(
         for x, y in loader:
             x, y = x.to(device), y.to(device)
             optimizer.zero_grad(set_to_none=True)
-            ce = torch.nn.functional.cross_entropy(model(x), y)
+            ce = torch.nn.functional.cross_entropy(model(x), y, weight=weights)
             loss = ce
             if mu:
                 loss = loss + mu / 2 * sum(
@@ -47,20 +71,31 @@ def train_epochs(
             if not torch.isfinite(loss):
                 raise ValueError("Nonfinite training objective")
             loss.backward()
-            if any(
-                p.grad is not None and not torch.isfinite(p.grad).all() for p in model.parameters()
-            ):
+            finite_gradients = [
+                torch.isfinite(p.grad).all() for p in model.parameters() if p.grad is not None
+            ]
+            valid = (
+                torch.stack(finite_gradients).all()
+                if finite_gradients
+                else torch.ones((), dtype=torch.bool, device=device)
+            )
+            # Transfer diagnostics together, avoiding one CUDA synchronization per parameter.
+            loss_value, ce_value, valid_value = (
+                torch.stack((loss.detach(), ce.detach(), valid.to(loss.dtype))).cpu().tolist()
+            )
+            if not valid_value:
                 raise ValueError("Nonfinite gradient")
             optimizer.step()
             count = len(y)
-            loss_total += float(loss.detach()) * count
-            ce_total += float(ce.detach()) * count
+            loss_total += loss_value * count
+            ce_total += ce_value * count
             observations += count
     return {
         "training_objective": loss_total / observations,
         "training_cross_entropy": ce_total / observations,
         "observations_processed": observations,
         "optimizer": "adam",
+        "adam_backend": values.get("adam_backend", "standard"),
         "proximal_mu": mu,
     }
 

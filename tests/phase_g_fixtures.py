@@ -2,15 +2,17 @@
 
 from dataclasses import asdict, replace
 from pathlib import Path
+from typing import Protocol, cast
 
 import test_phase_f_pipeline as f_fixture
 
 from edgefl.contracts.phase_g import ExperimentCase
 from edgefl.data.storage import read_json, write_json
-from edgefl.experiments.config import load
+from edgefl.experiments.config import ExperimentConfiguration, load
 from edgefl.experiments.preparation import prepare
 from edgefl.experiments.review import review_subject
 from edgefl.experiments.sessions import calibrate, execute, fit_clipping
+from edgefl.optimization.config import SearchConfiguration
 from edgefl.optimization.diagnostics import environment
 from edgefl.optimization.storage import implementation_hash as f_hash
 from edgefl.optimization.storage import regression_hash as f_regression
@@ -20,11 +22,27 @@ from edgefl.pipelines.phaseG.phase_g_compile import execute as compile_experimen
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def setup(owner):
+class ExperimentFixture(Protocol):
+    """Attributes populated by the upstream F setup and this G setup."""
+
+    root: Path
+    f: SearchConfiguration
+    clean: Path
+    prepared_f: Path
+    g: ExperimentConfiguration
+    g_matrix: Path
+    g_cases: dict[str, ExperimentCase]
+    g_binding: dict[str, str]
+    g_prepared: dict[str, Path]
+    g_runs: dict[str, Path]
+    g_reviews: dict[str, Path]
+
+
+def setup(owner) -> ExperimentFixture:
     from software_evidence_fixtures import require_upstream_reports, write_report
 
     require_upstream_reports()
-    f = f_fixture.setup(owner, trusted_repeats=3)
+    f = cast(ExperimentFixture, f_fixture.setup(owner, trusted_repeats=3))
     profile = phase_f_profile.execute(f.f, f.clean, 2, 1, 2)
     clean_review = phase_f_review.execute(
         f.f, f.clean, "acceptable", "Source-verified synthetic clean fixture."
@@ -89,7 +107,7 @@ def setup(owner):
     return f
 
 
-def bind(f, name, **extra):
+def bind(f: ExperimentFixture, name: str, **extra: Path):
     import uuid
 
     path = f.root / ("binding-" + uuid.uuid4().hex + ".json")
@@ -99,7 +117,7 @@ def bind(f, name, **extra):
     return prepare(f.g, f.g_matrix, f.g_cases[name].case_id, path)
 
 
-def execute_all(f):
+def execute_all(f: ExperimentFixture):
     for name in ("clean", "random", "capped", "no_reputation"):
         prepared = bind(f, name)
         run = execute(f.g, prepared)

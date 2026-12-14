@@ -118,7 +118,7 @@ PIPELINES = (
         ("initialize_model",),
         ("local_training_union",),
         ("centralized_results",),
-        "available",
+        "retired_public",
     ),
     PipelineSpec(
         "run_federated",
@@ -325,5 +325,65 @@ PIPELINES = (
 )
 
 
+IDS_PIPELINES = (
+    PipelineSpec(
+        "validate_ids_manifest",
+        "IDS",
+        (),
+        ("source_manifest", "dataset_profile"),
+        ("validated_manifest",),
+        "available",
+    ),
+    PipelineSpec(
+        "validate_ids_preparation",
+        "IDS",
+        ("validate_ids_manifest",),
+        ("manual_preparation",),
+        ("validated_preparation",),
+        "available",
+    ),
+    PipelineSpec(
+        "split_ids_data",
+        "IDS",
+        ("validate_ids_preparation",),
+        ("validated_preparation", "split_configuration"),
+        ("frozen_roles",),
+        "available",
+    ),
+    PipelineSpec(
+        "fit_ids_preprocessing",
+        "IDS",
+        ("split_ids_data",),
+        ("frozen_roles",),
+        ("frozen_preprocessing",),
+        "available",
+    ),
+    PipelineSpec(
+        "train_ids",
+        "IDS",
+        ("fit_ids_preprocessing",),
+        ("frozen_roles", "frozen_preprocessing", "training_configuration"),
+        ("model_bundle",),
+        "available",
+    ),
+    PipelineSpec(
+        "evaluate_ids",
+        "IDS",
+        ("train_ids",),
+        ("model_bundle", "frozen_roles"),
+        ("held_out_report",),
+        "available",
+    ),
+    PipelineSpec(
+        "initial_ids",
+        "IDS",
+        ("evaluate_ids",),
+        ("source_manifest", "manual_preparation", "dataset_profile"),
+        ("frozen_roles", "frozen_preprocessing", "model_bundle", "held_out_report"),
+        "available",
+    ),
+)
+
+
 def describe_pipelines() -> list[dict[str, object]]:
-    return [asdict(stage) for stage in PIPELINES]
+    return [asdict(stage) for stage in (*IDS_PIPELINES, *PIPELINES)]

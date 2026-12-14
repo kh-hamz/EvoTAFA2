@@ -6,6 +6,9 @@ import sys
 from pathlib import Path
 
 from edgefl.config import ConfigurationError, load_config, workspace_path
+from edgefl.ids.cli import COMMANDS as IDS_COMMANDS
+from edgefl.ids.cli import add_commands as add_ids_commands
+from edgefl.ids.cli import execute as execute_ids
 from edgefl.pipelines.catalog import describe_pipelines
 from edgefl.pipelines.phaseB.phase_b_cli import COMMANDS, add_commands
 from edgefl.pipelines.phaseB.phase_b_cli import execute as execute_phase_b
@@ -39,6 +42,7 @@ def main(argv: list[str] | None = None) -> int:
     initialize = sub.add_parser("init-run", help="Create a foundation record, not a training run")
     initialize.add_argument("--config", default="configs/phase_a.json")
     initialize.add_argument("--seed", type=int, default=11)
+    add_ids_commands(sub)
     add_commands(sub)
     add_phase_c_commands(sub)
     add_phase_d_commands(sub)
@@ -47,6 +51,9 @@ def main(argv: list[str] | None = None) -> int:
     add_phase_g_commands(sub)
     args = parser.parse_args(argv)
     try:
+        if args.command in IDS_COMMANDS:
+            print(json.dumps(execute_ids(args), indent=2))
+            return 0
         if args.command in PHASE_G_COMMANDS:
             result = execute_phase_g(args)
             print(json.dumps(result, indent=2))

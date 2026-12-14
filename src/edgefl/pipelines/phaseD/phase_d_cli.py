@@ -16,6 +16,17 @@ COMMANDS = (
 
 def add_commands(sub):
     for name in COMMANDS:
+        if name == "train-centralized":
+            parser = sub.add_parser(
+                name,
+                help="Retired public command; use train-ids with a frozen split",
+                description="Initial global training uses train-ids --split <split.json> --output <new-directory>.",
+            )
+            # Accept historical arguments so all previous invocations reach the migration message.
+            for option in ("config", "prepared", "initialization", "method", "resume"):
+                parser.add_argument("--" + option)
+            parser.add_argument("--seed", type=int)
+            continue
         parser = sub.add_parser(name, help="Phase D: " + name)
         parser.add_argument("--config", required=True)
         if name == "prepare-learning-data":
@@ -50,6 +61,13 @@ def add_commands(sub):
 
 
 def execute(args):
+    if args.command == "train-centralized":
+        raise ValueError(
+            "train-centralized is retired for public initial-model training. "
+            "Use train-ids --split <path/to/split.json> --config configs/ids_training.json "
+            "--output <new-directory>. The split must have frozen preprocessing "
+            "from fit-ids-preprocessing."
+        )
     root = args.workspace.resolve()
     config = load(workspace_path(root, args.config), root)
 
