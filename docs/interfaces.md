@@ -1,5 +1,33 @@
 # Module and data-access contracts
 
+The [current release contract](release_readiness.md) defines active transformer, evidence and resume versions. G dependencies are typed by stage/scope, independent of filenames. Completed B-G writers finalize once.
+
+## Phase G integration
+
+`contracts/phase_g.py` defines immutable ExperimentCase identities and shared matrix constants.
+`experiments/` compiles deterministic cases, verifies upstream scopes and provides separate
+preparation, execution, profiling, review, reporting and handoff operations.
+SearchPolicy and TrustPolicy are explicit immutable inputs; defaults preserve E/F behavior.
+Trusted-panel views restrict both scoring metadata and actual model evaluation to the same IDs.
+Prepared cases bind ownership, initialization, participation, attacks, panel membership and
+policy calibration. Poisoned runs require reviewed clean evidence with matching actual inputs.
+Reviewed cost projections bind prepared cases and execution runtime before queued research runs.
+Fixture evidence is labeled and cannot authorize research. Handoff exports eligibility only.
+See [the Phase G guide](phase_g.md) for registry formats and independent debugging commands.
+
+## Phase F integration
+
+NSGA2Aggregator implements the existing Aggregator request/result interface. Its evaluator
+receives verified deltas, one assessment per valid client, registered counts and the bound
+trusted panel. It receives no simulator identities or selection/test data. SearchResult in
+contracts/phase_f.py contains library-independent candidates, final front and generation records.
+
+EvolutionSession composes existing E state with previous selected weights, search environment
+and round artifact references. TrustSession exposes an aggregator factory. RoundResult failure
+is checked before reputation updates and successful engine publication. No foundation fields
+or versions change. See [the F specification](phase_f_implementation_plan.md) for exact weights,
+four objectives, support rules, counters and resume semantics.
+
 Active Phase B/C v2 contracts and load_training_ready are described in the
 [stabilization guide](phase_bc_stabilization.md). Phase A 1.0 records remain compatible.
 
@@ -77,8 +105,9 @@ Coordinate median/trimmed mean may return weights = None; requiring a scalar vec
 would incorrectly exclude those baselines. Future algorithms requiring assessments
 must ensure one assessment per valid update. Baselines may use no assessments.
 Phase D supplies the concrete client trainer, baseline aggregators, server-reference
-operation and verified learning-data adapter. The Phase E client scorer and final
-evaluator remain unimplemented. See [Phase D pipelines](phase_d.md).
+operation and verified learning-data adapter. Phase E supplies the trusted client scorer,
+fixed adaptive/frozen aggregators and temporal reputation. The final-test evaluator remains
+unimplemented. See [Phase D pipelines](phase_d.md) and [Phase E pipelines](phase_e.md).
 
 Phase D methods must work without Phase E assessments. Methods needing assessments
 enforce their actual requirements when implemented; never substitute fabricated scores.

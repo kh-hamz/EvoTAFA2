@@ -1,12 +1,30 @@
 # Finalized Edge-IIoTset Federated Learning Research Roadmap
 
+## Phase F implementation, 2026-10-08
+
+Steps 24-31 use [pymoo 0.6.2 and independent search pipelines](docs/phase_f.md), following
+the [approved specification](docs/phase_f_implementation_plan.md). Steps 27-29 use the library's
+sorting, crowding, operators and elitist survival with explicit configuration and regression tests.
+Step 30 uses the fixed zero ideal, equal objective weights and unchanged [0,1] scales.
+See [Phase F acceptance](docs/phase_f_acceptance.md) for verification and real-data limits.
+Shared engine/trust changes require regeneration of affected D/E evidence. Phases G-H remain planned.
+
+## Phase E software implementation
+
+Steps 18-23 have [separate poisoning and trust pipelines](docs/phase_e.md), following the
+[approved implementation specification](docs/phase_e_implementation_plan.md). Exact attack,
+calibration, expertise, reputation and weighting definitions are recorded there. See
+[current acceptance evidence](docs/phase_e_acceptance.md) before proceeding. The B-to-C
+real-data prerequisite remains mandatory. At the E checkpoint, Phases F-H remained planned. Shared-session changes
+require fresh affected Phase D artifacts; historical reports below retain their original scope.
+
 ## Phase D software implementation, 2026-10-05
 
 Steps 14-17 now have [independent learning pipelines](docs/phase_d.md) and
 [software acceptance evidence](docs/phase_d_acceptance.md). The 107-test suite passes,
 including A-C regressions and CPU/CUDA fixture checks. Real-data D acceptance remains
 blocked by the unresolved B-to-C prerequisite; synthetic results do not authorize it.
-Phases E-H remain planned. The dated refinements below retain their historical context.
+At that checkpoint, Phases E-H remained planned. The dated refinements below retain their historical context.
 
 ## Phase B/C stabilization revision, 2026-10-03
 
@@ -481,6 +499,11 @@ assumptions. Sorting-only or synthetic-objective timings do not satisfy this req
 
 **Step 32 — Execute staged integration experiments**
 
+Implementation status: [Phase G execution guide](docs/phase_g.md) and
+[approved scope](docs/phase_g_implementation_plan.md) cover Steps 32-35 and preparation
+for Step 36. Software acceptance and completed research evidence are reported separately
+in [Phase G acceptance](docs/phase_g_acceptance.md). Step 37 is explicitly deferred.
+
 Proceed in this order:
 
 1. Small deterministic component tests.
@@ -528,7 +551,7 @@ Required ablations:
 - Remove each fitness objective separately.
 - Replace NSGA-II with fixed-coefficient weighting.
 - Replace NSGA-II with random search using the same candidate-evaluation budget.
-- Use strict feature removal.
+- Use strict features for the primary matrix; compare the base feature set as a separate ablation.
 - Compare uncapped and capped weights.
 - Compare shared clipping across methods as a separately labelled defense condition.
 
@@ -555,14 +578,17 @@ Report infeasible configurations rather than weakening data or aggregation const
 
 **Step 36 — Evaluate independent-capture generalization**
 
-- Rebuild preprocessing and client assignments within each Protocol B training fold.
+- In Phase G, rebuild preprocessing and client assignments within each registered Protocol B training fold and prepare binary fold models.
 - Keep held-out captures unavailable to quality scoring, tuning, and feature fitting.
-- Report results by held-out source and attack type.
+- In Phase H, after the protocol freeze, score held-out captures and report results by held-out source and attack type.
 - Separate binary unseen-attack detection from supported multiclass performance.
 
 Avoid pooling these results into the closed-set table without identifying the protocol change.
 
 **Step 37 — Replicate on CICIoT2023**
+
+Status: explicitly deferred from the approved Phase G implementation. Scoped Phase G
+acceptance does not claim cross-dataset replication. The requirements below remain future work.
 
 - Register its official data, provenance, feature definitions, and label taxonomy.
 - Build dataset-specific preprocessing and leakage-resistant partitions.

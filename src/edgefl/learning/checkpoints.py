@@ -1,7 +1,9 @@
 """Hash-verified state dictionaries, atomically written and never overwritten."""
 
 import os
+
 import torch
+
 from edgefl.contracts.records import ArtifactRef
 from edgefl.data.storage import sha256
 
@@ -27,7 +29,11 @@ def validate_state(state, expected):
         raise ValueError("Model parameter keys mismatch")
     for key, value in state.items():
         template = expected[key]
-        if not isinstance(value, torch.Tensor) or value.shape != template.shape or value.dtype != template.dtype:
+        if (
+            not isinstance(value, torch.Tensor)
+            or value.shape != template.shape
+            or value.dtype != template.dtype
+        ):
             raise ValueError("Model parameter shape/dtype mismatch")
         if not torch.isfinite(value).all():
             raise ValueError("Nonfinite model/update tensor")

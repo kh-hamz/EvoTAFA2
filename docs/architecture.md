@@ -8,7 +8,23 @@ Phases B and C use separate domain and orchestration modules. See
 [Phase C architecture and commands](phase_c.md). The foundation specification below
 records the Phase A baseline; its data boundaries are implemented through roadmap
 step 13. Phase D now adds the [learning domain and independent pipelines](phase_d.md).
-Phases E-H remain planned; real-data D acceptance remains subject to the data gate.
+Phase E adds the [poisoning and trust domain](phase_e.md). Phase F adds the
+[optimization domain and separate search pipelines](phase_f.md). Phase G adds the
+[experiments domain and independent pipelines](phase_g.md). Phase H remains planned;
+real-data model execution remains subject to the B/C gate and reviewed D evidence.
+
+Phase G separates immutable case specifications and policies from orchestration, evidence
+binding, profiling, execution recovery, reporting and checkpoint eligibility. Its SQLite
+ledger tracks scheduling, while recursively verified completion records remain authoritative.
+`pipelines/phaseG/` contains thin command adapters; `experiments/` owns the behavior.
+SearchPolicy and TrustPolicy compose the existing F/E sessions without changing their defaults.
+
+Phase E separates simulator-only `attacks/` from defense-side `trust/` services. A neutral
+`learning.federated` session contract lets D and E share the learning engine. Original-label
+metadata, attack planning, clean pilots, calibration, reassessment, comparisons, reviews and
+acceptance each have a separate pipeline. The [E specification](phase_e_implementation_plan.md)
+records file ownership and numerical definitions. Checkpoints include reputation, frozen
+weights and verified round-artifact references so resume preserves earlier calibration evidence.
 
 ## Principles
 
@@ -76,10 +92,10 @@ engine and cannot run a planned stage.
 | final_evaluation | Frozen checkpoint/test evaluation and statistics | Tuning |
 | deployment | Frozen protocol transport demonstration | Redefining research settings |
 
-Although attack_assessment is one roadmap milestone, its future attack harness and
-scorer must be separate modules with separate inputs. Future rounds similarly
-compose trainer, scorer, optimizer, and aggregator instead of embedding them in a
-single FL-loop file. Final evaluation remains a separate entrypoint.
+Although attack_assessment is one roadmap milestone, its implemented attack harness and
+scorer have separate modules and inputs. E rounds compose trainer, scorer, reputation and
+aggregator services. F will supply the evolutionary optimizer through the existing aggregation
+boundary. Final evaluation remains a separate future entrypoint.
 
 The [readiness specification](phase_d_readiness_refinement_plan.md) assigns fixed
 assessment-based comparisons to E and NSGA-II to F. Preserve the existing catalogue

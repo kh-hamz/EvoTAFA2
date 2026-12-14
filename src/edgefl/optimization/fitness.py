@@ -1,22 +1,28 @@
 """Round-local, trusted-only evaluation of actual weighted models."""
+
 import math
 import time
-import torch
 from dataclasses import asdict
+
+import torch
 from torch.utils.data import DataLoader
+
 from edgefl.config import workspace_path
 from edgefl.contracts.records import CandidateEvaluation, ClientWeight, FitnessVector, Partition
 from edgefl.learning import checkpoints
-from edgefl.learning.models import build
 from edgefl.learning.metrics import summarize
-from edgefl.optimization.chromosomes import validate, identity
+from edgefl.learning.models import build
+from edgefl.optimization.chromosomes import identity, validate
+
 
 class NumericalCandidateError(ValueError):
     """A finite chromosome produces invalid model values."""
 
+
 class CandidateEvaluator:
     def __init__(self, root, request, trusted, trusted_ref, labels, values, counts, policy=None):
         from edgefl.optimization.policies import SearchPolicy
+
         self.policy = policy or SearchPolicy()
         if request.trusted != trusted_ref or trusted_ref.role is not Partition.TRUSTED:
             raise ValueError("Fitness requires the bound trusted panel")
@@ -26,22 +32,33 @@ class CandidateEvaluator:
             raise ValueError("Fitness requires three valid, fully assessed clients")
         self.assessments = {a.client_id: a for a in request.assessments}
         for a in request.assessments:
-            if any(not math.isfinite(v) or not 0 <= v <= 1 for v in (a.quality, a.current_risk, a.prior_reputation)):
+            if any(
+                not math.isfinite(v) or not 0 <= v <= 1
+                for v in (a.quality, a.current_risk, a.prior_reputation)
+            ):
                 raise ValueError("Invalid bounded assessment")
-        self.parent = checkpoints.load(workspace_path(root, request.parent_model.path), request.parent_model.sha256)["model"]
+        self.parent = checkpoints.load(
+            workspace_path(root, request.parent_model.path), request.parent_model.sha256
+        )["model"]
         self.deltas = {}
         for u in request.updates:
-            if type(u.registered_training_count) is not int or u.registered_training_count != counts.get(u.client_id):
+            if type(
+                u.registered_training_count
+            ) is not int or u.registered_training_count != counts.get(u.client_id):
                 raise ValueError("Unregistered client count")
             delta = checkpoints.load(workspace_path(root, u.delta.path), u.delta.sha256)["delta"]
             checkpoints.validate_state(delta, self.parent)
             self.deltas[u.client_id] = delta
         with torch.random.fork_rng(devices=[]):
-            self.model = build(request.compatibility.input_features, request.compatibility.output_classes).to(values["device"])
+            self.model = build(
+                request.compatibility.input_features, request.compatibility.output_classes
+            ).to(values["device"])
         checkpoints.validate_state(self.parent, self.model.state_dict())
         self.benign = labels["Normal"]
         self.support = torch.zeros(len(labels), dtype=torch.int64)
-        for _, y in DataLoader(trusted, batch_size=values["batch_size"], shuffle=False, num_workers=0):
+        for _, y in DataLoader(
+            trusted, batch_size=values["batch_size"], shuffle=False, num_workers=0
+        ):
             if (y < 0).any() or (y >= len(labels)).any():
                 raise ValueError("Invalid trusted labels")
             self.support += torch.bincount(y, minlength=len(labels))
@@ -51,9 +68,14 @@ class CandidateEvaluator:
 
     def reset(self):
         self.cache, self.requests, self.reports = {}, [], {}
-        self.counters = dict(candidate_requests=0, cache_hits=0, actual_model_evaluations=0,
-                             pre_inference_failures=0, invalid_candidate_requests=0)
-        self.timings = dict(construction_seconds=0., inference_seconds=0.)
+        self.counters = dict(
+            candidate_requests=0,
+            cache_hits=0,
+            actual_model_evaluations=0,
+            pre_inference_failures=0,
+            invalid_candidate_requests=0,
+        )
+        self.timings = dict(construction_seconds=0.0, inference_seconds=0.0)
 
     def sync(self):
         if self.values["device"] == "cuda":
@@ -76,20 +98,30 @@ class CandidateEvaluator:
         self.model.load_state_dict(state)
         self.model.eval()
         confusion = torch.zeros((len(self.labels), len(self.labels)), dtype=torch.int64)
-        loss_sum = 0.
+        loss_sum = 0.0
         with torch.inference_mode():
-            for x, y in DataLoader(self.trusted, batch_size=self.values["batch_size"], shuffle=False, num_workers=0):
+            for x, y in DataLoader(
+                self.trusted, batch_size=self.values["batch_size"], shuffle=False, num_workers=0
+            ):
                 logits = self.model(x.to(self.values["device"]))
-                loss = torch.nn.functional.cross_entropy(logits, y.to(self.values["device"]), reduction="sum")
+                loss = torch.nn.functional.cross_entropy(
+                    logits, y.to(self.values["device"]), reduction="sum"
+                )
                 if not torch.isfinite(logits).all() or not torch.isfinite(loss):
                     raise NumericalCandidateError("Nonfinite candidate predictions/loss")
                 predictions = logits.argmax(1).cpu()
-                confusion += torch.bincount(y * len(self.labels) + predictions,
-                                            minlength=len(self.labels)**2).reshape(confusion.shape)
+                confusion += torch.bincount(
+                    y * len(self.labels) + predictions, minlength=len(self.labels) ** 2
+                ).reshape(confusion.shape)
                 loss_sum += float(loss)
         report = summarize(confusion, loss_sum)
-        report.update(role="trusted", benign_fpr=float((self.support[self.benign] - confusion[self.benign, self.benign])
-                                                     / self.support[self.benign]))
+        report.update(
+            role="trusted",
+            benign_fpr=float(
+                (self.support[self.benign] - confusion[self.benign, self.benign])
+                / self.support[self.benign]
+            ),
+        )
         return report
 
     def evaluate(self, weights):
@@ -119,11 +151,29 @@ class CandidateEvaluator:
                     result = CandidateEvaluation(key, records, None, False, str(exc))
                 else:
                     self.reports[key] = report
-                    result = CandidateEvaluation(key, records, FitnessVector(
-                        1 - report["macro_f1"], report["benign_fpr"],
-                        min(1., math.fsum(float(w) * self.assessments[c].current_risk for c, w in zip(self.clients, x))),
-                        min(1., math.fsum(float(w) * (1 - self.assessments[c].prior_reputation) for c, w in zip(self.clients, x)))),
-                        True)
+                    result = CandidateEvaluation(
+                        key,
+                        records,
+                        FitnessVector(
+                            1 - report["macro_f1"],
+                            report["benign_fpr"],
+                            min(
+                                1.0,
+                                math.fsum(
+                                    float(w) * self.assessments[c].current_risk
+                                    for c, w in zip(self.clients, x)
+                                ),
+                            ),
+                            min(
+                                1.0,
+                                math.fsum(
+                                    float(w) * (1 - self.assessments[c].prior_reputation)
+                                    for c, w in zip(self.clients, x)
+                                ),
+                            ),
+                        ),
+                        True,
+                    )
                 finally:
                     self.sync()
                     self.timings["inference_seconds"] += time.perf_counter() - tick
@@ -133,5 +183,10 @@ class CandidateEvaluator:
         return result
 
     def report(self):
-        return {"counts": dict(self.counters), "timing": dict(self.timings), "requests": self.requests,
-                "evaluations": [asdict(v) for v in self.cache.values()], "trusted_metrics": self.reports}
+        return {
+            "counts": dict(self.counters),
+            "timing": dict(self.timings),
+            "requests": self.requests,
+            "evaluations": [asdict(v) for v in self.cache.values()],
+            "trusted_metrics": self.reports,
+        }

@@ -19,6 +19,25 @@ def canonical_json(value: Any) -> str:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
+def normalize_configuration_numbers(value: Any) -> Any:
+    """Canonical JSON numbers without changing boolean or nonnumeric values.
+
+    JSON Schema treats 1 and 1.0 as the same integer. Runtime libraries require
+    an actual Python int for indices, seeds, thread counts and batch sizes.
+    Normalize before schema validation and configuration hashing, including
+    nested arrays and count-valued constants. Fractional numbers stay fractional.
+    """
+    if type(value) is float:
+        if not math.isfinite(value):
+            raise ConfigurationError("Configuration contains a non-finite number")
+        return int(value) if value.is_integer() else value
+    if type(value) is dict:
+        return {key: normalize_configuration_numbers(item) for key, item in value.items()}
+    if type(value) is list:
+        return [normalize_configuration_numbers(item) for item in value]
+    return value
+
+
 def _unique_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     result: dict[str, Any] = {}
     for key, value in pairs:
@@ -64,6 +83,30 @@ class Configuration:
         return hashlib.sha256(self.canonical.encode("utf-8")).hexdigest()
 
 
+def require_source_checkout(root: Path | None = None) -> Path:
+    """Model phases currently distribute their normative resources as source."""
+    root = (root or Path(__file__).resolve().parents[2]).resolve()
+    required = [
+        "pyproject.toml",
+        "requirements.lock",
+        "requirements-phase-d.lock",
+        "requirements-phase-f.lock",
+        "scripts/edgefl.py",
+        "scripts/check_software.py",
+        "docs/research_protocol.md",
+        "tests/test_phase_a.py",
+        "tests/test_phase_g_pipeline.py",
+    ]
+    required += [f"configs/phase_{phase}.json" for phase in "abcdefg"]
+    missing = [name for name in required if not (root / name).is_file()]
+    if missing:
+        raise ConfigurationError(
+            "Model execution requires a complete source checkout. Run scripts/edgefl.py from the repository after installing its pinned environment. Missing source resources: "
+            + ", ".join(missing)
+        )
+    return root
+
+
 def load_config(path: Path, workspace: Path) -> Configuration:
     root = workspace.resolve()
     source = path.resolve()
@@ -77,6 +120,7 @@ def load_config(path: Path, workspace: Path) -> Configuration:
         )
     except (OSError, json.JSONDecodeError) as exc:
         raise ConfigurationError(f"Cannot read configuration: {exc}") from exc
+    values = normalize_configuration_numbers(values)
     schema = json.loads(files("edgefl").joinpath("schemas/config.schema.json").read_text())
     errors = sorted(Draft202012Validator(schema).iter_errors(values), key=lambda e: str(e.path))
     if errors:
@@ -93,9 +137,21 @@ def load_config(path: Path, workspace: Path) -> Configuration:
     if not math.isclose(sum(split.values()), 1.0, rel_tol=0, abs_tol=1e-9):
         raise ConfigurationError("research_defaults.global_split must sum to 1")
     resolved_paths = {name: workspace_path(root, value) for name, value in values["paths"].items()}
-    protected = [resolved_paths["archive"], *(root / name for name in (
-        "src", "docs", "configs", "scripts", "tests", ".git", ".venv",
-    ))]
+    protected = [
+        resolved_paths["archive"],
+        *(
+            root / name
+            for name in (
+                "src",
+                "docs",
+                "configs",
+                "scripts",
+                "tests",
+                ".git",
+                ".venv",
+            )
+        ),
+    ]
     output_paths = [path for name, path in resolved_paths.items() if name != "archive"]
     for index, target in enumerate(output_paths):
         for other in [*protected, *output_paths[:index]]:

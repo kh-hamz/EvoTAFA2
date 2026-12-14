@@ -23,12 +23,23 @@ class PanelRoleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             records = []
-            for oid, role, label in (("1", "trusted", "Backdoor"),
-                                     ("2", "final_test", "Normal"),
-                                     ("3", "selection_validation", "Normal")):
-                records.append(dict(fold="f", observation_id=oid, label=label,
-                                    capture_id="capture", session_id=oid, group_id=oid,
-                                    partition=role, reason=""))
+            for oid, role, label in (
+                ("1", "trusted", "Backdoor"),
+                ("2", "final_test", "Normal"),
+                ("3", "selection_validation", "Normal"),
+            ):
+                records.append(
+                    dict(
+                        fold="f",
+                        observation_id=oid,
+                        label=label,
+                        capture_id="capture",
+                        session_id=oid,
+                        group_id=oid,
+                        partition=role,
+                        reason="",
+                    )
+                )
             manifest(root / "splits.csv", "splits", records)
             support = {"folds": {"f": {"class_counts": {"Normal": {}, "Backdoor": {}}}}}
             report = panel(root / "splits.csv", support, root / "panel", 42, 512)
@@ -38,15 +49,27 @@ class PanelRoleTests(unittest.TestCase):
     def test_panel_is_deterministic_and_respects_budget(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            records = [dict(fold="f", observation_id=str(i), label="Normal", capture_id="c",
-                            session_id=str(i), group_id=str(i), partition="trusted", reason="")
-                       for i in range(50)]
+            records = [
+                dict(
+                    fold="f",
+                    observation_id=str(i),
+                    label="Normal",
+                    capture_id="c",
+                    session_id=str(i),
+                    group_id=str(i),
+                    partition="trusted",
+                    reason="",
+                )
+                for i in range(50)
+            ]
             manifest(root / "one.csv", "splits", records)
             manifest(root / "two.csv", "splits", reversed(records))
             support = {"folds": {"f": {"class_counts": {"Normal": {}}}}}
             panel(root / "one.csv", support, root / "a", 42, 5)
             panel(root / "two.csv", support, root / "b", 42, 5)
-            self.assertEqual((root / "a/panel.csv").read_bytes(), (root / "b/panel.csv").read_bytes())
+            self.assertEqual(
+                (root / "a/panel.csv").read_bytes(), (root / "b/panel.csv").read_bytes()
+            )
             self.assertEqual(len(list(rows(root / "a/panel.csv"))), 5)
 
     def test_confirmed_wireshark_boolean_equivalence_is_field_specific(self):
@@ -59,13 +82,35 @@ class PanelRoleTests(unittest.TestCase):
             root = Path(temp)
             sources, evidence = [], []
             for oid, label in (("1", "Normal"), ("2", "Backdoor")):
-                sources.append(dict(observation_id=oid, record=oid, record_key=oid,
-                                    exact_key=oid, feature_key="same_features", evidence_key=oid,
-                                    label=label, status="verified", candidate_count=1, reason=""))
-                evidence.append(dict(observation_id=oid, label=label, status="verified", reason="",
-                                     capture_id="capture", packet=oid, epoch=100 + int(oid),
-                                     session_id="", session_start=100 + int(oid),
-                                     session_end=100 + int(oid), evidence_key=oid))
+                sources.append(
+                    dict(
+                        observation_id=oid,
+                        record=oid,
+                        record_key=oid,
+                        exact_key=oid,
+                        feature_key="same_features",
+                        evidence_key=oid,
+                        label=label,
+                        status="verified",
+                        candidate_count=1,
+                        reason="",
+                    )
+                )
+                evidence.append(
+                    dict(
+                        observation_id=oid,
+                        label=label,
+                        status="verified",
+                        reason="",
+                        capture_id="capture",
+                        packet=oid,
+                        epoch=100 + int(oid),
+                        session_id="",
+                        session_start=100 + int(oid),
+                        session_end=100 + int(oid),
+                        evidence_key=oid,
+                    )
+                )
             manifest(root / "provenance.csv", "provenance", sources)
             manifest(root / "evidence.csv", "evidence", evidence)
             report = group(root / "provenance.csv", root / "evidence.csv", root / "group", 300)

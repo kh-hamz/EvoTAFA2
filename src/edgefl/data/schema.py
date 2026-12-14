@@ -8,14 +8,19 @@ from decimal import Decimal, InvalidOperation
 from functools import lru_cache
 
 VERSION = "edgeiiot.fields.v2"
-BOOLEAN = frozenset("dns.qry.qu dns.retransmission http.response mqtt.conflag.cleansess tcp.flags.ack".split())
-TEXT = frozenset("""
+BOOLEAN = frozenset(
+    "dns.qry.qu dns.retransmission http.response mqtt.conflag.cleansess tcp.flags.ack".split()
+)
+TEXT = frozenset(
+    """
 frame.time ip.src_host ip.dst_host arp.dst.proto_ipv4 arp.src.proto_ipv4
 http.file_data http.request.uri.query http.request.method http.referer
 http.request.full_uri http.request.version tcp.options tcp.payload dns.qry.name
 icmp.unused mqtt.msg_decoded_as mqtt.msg mqtt.protoname mqtt.topic Attack_type
-""".split())
-NUMERIC = frozenset("""
+""".split()
+)
+NUMERIC = frozenset(
+    """
 arp.opcode arp.hw.size icmp.checksum icmp.seq_le icmp.transmit_timestamp mqtt.conack.flags
 http.content_length http.response http.tls_port tcp.ack tcp.ack_raw tcp.checksum
 tcp.connection.fin tcp.connection.rst tcp.connection.syn tcp.connection.synack
@@ -24,13 +29,34 @@ udp.time_delta dns.qry.name.len dns.qry.qu dns.qry.type dns.retransmission
 dns.retransmit_request dns.retransmit_request_in mqtt.conflag.cleansess mqtt.conflags
 mqtt.hdrflags mqtt.len mqtt.msgtype mqtt.proto_len mqtt.topic_len mqtt.ver
 mbtcp.len mbtcp.trans_id mbtcp.unit_id Attack_label
-""".split())
-HEX = frozenset("icmp.checksum tcp.checksum tcp.flags mqtt.conflags mqtt.hdrflags mqtt.conack.flags".split())
+""".split()
+)
+HEX = frozenset(
+    "icmp.checksum tcp.checksum tcp.flags mqtt.conflags mqtt.hdrflags mqtt.conack.flags".split()
+)
 ADDRESSES = frozenset("ip.src_host ip.dst_host arp.dst.proto_ipv4 arp.src.proto_ipv4".split())
-LABELS = frozenset(("Normal", "Backdoor", "DDoS_HTTP", "DDoS_ICMP", "DDoS_TCP", "DDoS_UDP",
-                    "Fingerprinting", "MITM", "Password", "Port_Scanning", "Ransomware",
-                    "SQL_injection", "Uploading", "Vulnerability_scanner", "XSS"))
-EXCLUDE_FEATURES = frozenset(("frame.time", "ip.src_host", "ip.dst_host", "Attack_label", "Attack_type"))
+LABELS = frozenset(
+    (
+        "Normal",
+        "Backdoor",
+        "DDoS_HTTP",
+        "DDoS_ICMP",
+        "DDoS_TCP",
+        "DDoS_UDP",
+        "Fingerprinting",
+        "MITM",
+        "Password",
+        "Port_Scanning",
+        "Ransomware",
+        "SQL_injection",
+        "Uploading",
+        "Vulnerability_scanner",
+        "XSS",
+    )
+)
+EXCLUDE_FEATURES = frozenset(
+    ("frame.time", "ip.src_host", "ip.dst_host", "Attack_label", "Attack_type")
+)
 PARTIAL_TIME = re.compile(r"^(\d{4})\s+(\d{2}:\d{2}:\d{2})(?:\.(\d+))?$")
 PACKET_TIME = re.compile(r"(\d{4})\s+(\d{2}:\d{2}:\d{2})(?:\.(\d+))?")
 NUMBER = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$")
@@ -71,12 +97,16 @@ def value_digest(value: str) -> str:
 
 
 def digest(value: object) -> str:
-    return hashlib.sha256(json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
+    return hashlib.sha256(
+        json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
+    ).hexdigest()
 
 
 def canonical_values(names, values, aliases):
-    return tuple(label(value, aliases) if name == "Attack_type" else canonical(name, value)
-                 for name, value in zip(names, values))
+    return tuple(
+        label(value, aliases) if name == "Attack_type" else canonical(name, value)
+        for name, value in zip(names, values)
+    )
 
 
 def record_key(names, values, aliases) -> str:
@@ -111,13 +141,27 @@ def evidence_key(names, values, *, packet=False) -> str | None:
     if stamp is None and not packet:
         return None
     # Require addresses plus packet-level identifiers; zero vectors cannot match.
-    active = [name for name in ("tcp.seq", "tcp.ack_raw", "tcp.checksum", "tcp.srcport",
-                               "tcp.dstport", "icmp.checksum", "icmp.seq_le", "arp.opcode")
-              if canonical(name, fields.get(name, "")) not in ("", "0")]
+    active = [
+        name
+        for name in (
+            "tcp.seq",
+            "tcp.ack_raw",
+            "tcp.checksum",
+            "tcp.srcport",
+            "tcp.dstport",
+            "icmp.checksum",
+            "icmp.seq_le",
+            "arp.opcode",
+        )
+        if canonical(name, fields.get(name, "")) not in ("", "0")
+    ]
     if len(active) < 3:
         return None
-    normalized = [(name, stamp if name == "frame.time" else canonical(name, value))
-                  for name, value in zip(names, values) if name not in ("frame.time", "Attack_label", "Attack_type")]
+    normalized = [
+        (name, stamp if name == "frame.time" else canonical(name, value))
+        for name, value in zip(names, values)
+        if name not in ("frame.time", "Attack_label", "Attack_type")
+    ]
     return digest(normalized)
 
 
@@ -131,7 +175,9 @@ def semantic_issues(names, values, aliases) -> list[str]:
                 number = Decimal(canonical(name, raw))
                 if not number.is_finite():
                     result.append(name + ":nonfinite")
-                elif name != "udp.time_delta" and (number < 0 or number != number.to_integral_value()):
+                elif name != "udp.time_delta" and (
+                    number < 0 or number != number.to_integral_value()
+                ):
                     result.append(name + ":invalid_integer")
                 elif name in ("tcp.srcport", "tcp.dstport", "udp.port") and number > 65535:
                     result.append(name + ":invalid_port")

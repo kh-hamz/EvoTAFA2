@@ -17,8 +17,17 @@ from edgefl.cli import main
 from edgefl.config import ConfigurationError, load_config, workspace_path
 from edgefl.contracts.interfaces import AggregationRequest, ScoringRequest
 from edgefl.contracts.records import (
-    ArtifactRef, CandidateEvaluation, ClassSupport, ClientAssessment, ClientManifest,
-    ClientUpdate, ClientWeight, Compatibility, FitnessVector, Partition, PartitionRef,
+    ArtifactRef,
+    CandidateEvaluation,
+    ClassSupport,
+    ClientAssessment,
+    ClientManifest,
+    ClientUpdate,
+    ClientWeight,
+    Compatibility,
+    FitnessVector,
+    Partition,
+    PartitionRef,
     require_compatible,
 )
 from edgefl.pipelines.catalog import PIPELINES
@@ -72,8 +81,13 @@ class ConfigurationTests(unittest.TestCase):
                 self.values = original
 
     def test_reject_invalid_numeric_settings(self):
-        cases = (("clients", True), ("learning_rate", 0), ("malicious_fraction", 1),
-                 ("nsga_population", 1), ("attack_start_round", 101))
+        cases = (
+            ("clients", True),
+            ("learning_rate", 0),
+            ("malicious_fraction", 1),
+            ("nsga_population", 1),
+            ("attack_start_round", 101),
+        )
         for key, value in cases:
             with self.subTest(key=key):
                 original = self.values["research_defaults"][key]
@@ -115,8 +129,10 @@ class ConfigurationTests(unittest.TestCase):
 
     def test_reject_output_alias_into_archive(self):
         real = workspace_path
+
         def alias(root, value):
             return root / "archive/outputs" if value == "runs" else real(root, value)
+
         with patch("edgefl.config.workspace_path", side_effect=alias):
             with self.assertRaisesRegex(ConfigurationError, "overlap"):
                 self.load()
@@ -140,7 +156,10 @@ class ConfigurationTests(unittest.TestCase):
         self.assertIsNone(metadata["dataset_registration"]["primary"]["sha256"])
         self.assertEqual(metadata["configuration_sha256"], config.sha256)
         for artifact in metadata["artifacts"].values():
-            self.assertEqual(hashlib.sha256((first / artifact["path"]).read_bytes()).hexdigest(), artifact["sha256"])
+            self.assertEqual(
+                hashlib.sha256((first / artifact["path"]).read_bytes()).hexdigest(),
+                artifact["sha256"],
+            )
         self.assertEqual((first / "seeds.json").read_bytes(), (second / "seeds.json").read_bytes())
         self.assertEqual(json.loads((first / "events.jsonl").read_text())["pipeline"], "foundation")
         self.assertFalse((self.root / "archive").exists())
@@ -165,10 +184,14 @@ class SeedTests(unittest.TestCase):
         values = {derive_seed(11, stream) for stream in STREAMS}
         self.assertEqual(len(values), len(STREAMS))
         self.assertEqual(derive_seed(11, "evolution"), derive_seed(11, "evolution"))
-        self.assertNotEqual(derive_seed(11, "minibatch", client="a", round_id=1),
-                            derive_seed(11, "minibatch", client="b", round_id=1))
-        self.assertNotEqual(derive_seed(11, "minibatch", client="a", round_id=1),
-                            derive_seed(11, "minibatch", client="a", round_id=2))
+        self.assertNotEqual(
+            derive_seed(11, "minibatch", client="a", round_id=1),
+            derive_seed(11, "minibatch", client="b", round_id=1),
+        )
+        self.assertNotEqual(
+            derive_seed(11, "minibatch", client="a", round_id=1),
+            derive_seed(11, "minibatch", client="a", round_id=2),
+        )
 
     def test_global_split_is_fixed_across_matched_seeds(self):
         a, b = seed_manifest(11, 42), seed_manifest(22, 42)
@@ -201,8 +224,14 @@ class ContractTests(unittest.TestCase):
 
     def test_client_training_and_validation_roles(self):
         with self.assertRaises(ValueError):
-            ClientManifest("c1", self.ref, self.trusted,
-                           PartitionRef(self.ref, Partition.LOCAL_VALIDATION), (), 11)
+            ClientManifest(
+                "c1",
+                self.ref,
+                self.trusted,
+                PartitionRef(self.ref, Partition.LOCAL_VALIDATION),
+                (),
+                11,
+            )
         with self.assertRaises(ValueError):
             ClassSupport("Normal", -1)
 
@@ -213,7 +242,8 @@ class ContractTests(unittest.TestCase):
 
     def test_stale_updates_duplicate_clients_and_mixed_parents_rejected(self):
         bad_groups = (
-            (replace(self.update, round_id=0),), (self.update, self.update),
+            (replace(self.update, round_id=0),),
+            (self.update, self.update),
             (replace(self.update, parent_model=ArtifactRef("other", "b" * 64)),),
         )
         for updates in bad_groups:
@@ -224,14 +254,19 @@ class ContractTests(unittest.TestCase):
         assessment = ClientAssessment("unknown", 1, 0.5, (), (), 0.2, 0.5, ())
         for item in (assessment, replace(assessment, client_id="c1", round_id=0)):
             with self.assertRaises(ValueError):
-                AggregationRequest(1, self.ref, self.compat, (self.update,), (item,), self.trusted, 11)
+                AggregationRequest(
+                    1, self.ref, self.compat, (self.update,), (item,), self.trusted, 11
+                )
 
     def test_candidates_require_valid_weights_and_explicit_failures(self):
         fitness = FitnessVector(0.2, 0.1, 0.3, 0.4)
         CandidateEvaluation("ok", (ClientWeight("c1", 1.0),), fitness, True)
         CandidateEvaluation("failed", (), None, False, "nonfinite_update")
-        for weights in ((ClientWeight("c1", -1),), (ClientWeight("c1", 0.5),),
-                        (ClientWeight("c1", 0.5), ClientWeight("c1", 0.5))):
+        for weights in (
+            (ClientWeight("c1", -1),),
+            (ClientWeight("c1", 0.5),),
+            (ClientWeight("c1", 0.5), ClientWeight("c1", 0.5)),
+        ):
             with self.assertRaises(ValueError):
                 CandidateEvaluation("bad", weights, fitness, True)
         with self.assertRaises(ValueError):
@@ -246,8 +281,17 @@ class ScopeTests(unittest.TestCase):
         for stage in PIPELINES:
             self.assertLessEqual(set(stage.requires), known)
             known.add(stage.name)
-        self.assertEqual({p.phase for p in PIPELINES if p.status == "available"}, {"A", "B", "C", "D", "E", "F", "G"})
-        self.assertTrue(all(p.status == "planned" for p in PIPELINES if p.phase not in ("A", "B", "C", "D", "E", "F", "G")))
+        self.assertEqual(
+            {p.phase for p in PIPELINES if p.status == "available"},
+            {"A", "B", "C", "D", "E", "F", "G"},
+        )
+        self.assertTrue(
+            all(
+                p.status == "planned"
+                for p in PIPELINES
+                if p.phase not in ("A", "B", "C", "D", "E", "F", "G")
+            )
+        )
 
     def test_training_command_is_unavailable(self):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as result:

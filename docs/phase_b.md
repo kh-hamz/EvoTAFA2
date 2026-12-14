@@ -12,7 +12,7 @@ validation, tests, and documentation.
 ## Architecture
 
 The CLI only parses arguments and dispatches. Every executable stage has a separate
-orchestrator under `src/edgefl/pipelines/phase_b_*.py`. Algorithms live under
+orchestrator under `src/edgefl/pipelines/phaseB/phase_b_*.py`. Algorithms live under
 `src/edgefl/data/`; domain code does not import CLI handlers.
 
 | Module | Responsibility |

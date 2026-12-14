@@ -47,13 +47,13 @@ tests/test_phase_d.py
 Commit: `feat: expose Phase D pipelines with acceptance and integration tests`
 
 ```text
-src/edgefl/pipelines/phase_d_prepare.py
-src/edgefl/pipelines/phase_d_initialize.py
-src/edgefl/pipelines/phase_d_centralized.py
-src/edgefl/pipelines/phase_d_federated.py
-src/edgefl/pipelines/phase_d_review.py
-src/edgefl/pipelines/phase_d_validate.py
-src/edgefl/pipelines/phase_d_cli.py
+src/edgefl/pipelines/phaseD/phase_d_prepare.py
+src/edgefl/pipelines/phaseD/phase_d_initialize.py
+src/edgefl/pipelines/phaseD/phase_d_centralized.py
+src/edgefl/pipelines/phaseD/phase_d_federated.py
+src/edgefl/pipelines/phaseD/phase_d_review.py
+src/edgefl/pipelines/phaseD/phase_d_validate.py
+src/edgefl/pipelines/phaseD/phase_d_cli.py
 src/edgefl/pipelines/catalog.py
 src/edgefl/cli.py
 tests/test_phase_a.py

@@ -1,6 +1,7 @@
 """Decision policies are separate from simulator truth and diagnostic measurements."""
-from dataclasses import dataclass
+
 import math
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
@@ -17,7 +18,9 @@ class TrustPolicy:
             raise ValueError("Invalid risk component mask")
         if type(self.reputation) is not bool or type(self.direct_risk) is not bool:
             raise ValueError("Decision switches must be booleans")
-        if self.clipping_threshold is not None and (not math.isfinite(self.clipping_threshold) or self.clipping_threshold <= 0):
+        if self.clipping_threshold is not None and (
+            not math.isfinite(self.clipping_threshold) or self.clipping_threshold <= 0
+        ):
             raise ValueError("Clipping requires a positive finite frozen threshold")
-        if self.fixed_weight_cap not in (None, .5, 1.):
+        if self.fixed_weight_cap not in (None, 0.5, 1.0):
             raise ValueError("Invalid fixed-weight cap")

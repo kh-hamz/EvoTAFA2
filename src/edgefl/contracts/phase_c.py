@@ -3,7 +3,6 @@
 from dataclasses import dataclass
 from enum import Enum
 
-
 VERSION = "phase-c.v2"
 
 
@@ -19,21 +18,31 @@ class SupportPolicy:
     def __post_init__(self):
         if self.profile not in ("server_scored", "local_binary_metrics"):
             raise ValueError("Unknown support profile")
-        if any(type(n) is not int or n < 0 for pair in
-               (self.assigned, self.training, self.validation) for n in pair):
+        if any(
+            type(n) is not int or n < 0
+            for pair in (self.assigned, self.training, self.validation)
+            for n in pair
+        ):
             raise ValueError("Support minima must be nonnegative integers")
         if self.profile == "local_binary_metrics" and min(*self.training, *self.validation) < 1:
             raise ValueError("Local binary metrics require both classes in train and validation")
 
     def violations(self, counts, role):
-        actual = (counts.get("Normal", 0), sum(n for label, n in counts.items() if label != "Normal"))
+        actual = (
+            counts.get("Normal", 0),
+            sum(n for label, n in counts.items() if label != "Normal"),
+        )
         minima = getattr(self, role)
         if role == "assigned":
-            minima = tuple(max(n, train + validation) for n, train, validation in
-                           zip(self.assigned, self.training, self.validation))
-        return [{"constraint": category, "actual": count, "minimum": minimum}
-                for category, count, minimum in zip(("benign", "attack"), actual, minima)
-                if count < minimum]
+            minima = tuple(
+                max(n, train + validation)
+                for n, train, validation in zip(self.assigned, self.training, self.validation)
+            )
+        return [
+            {"constraint": category, "actual": count, "minimum": minimum}
+            for category, count, minimum in zip(("benign", "attack"), actual, minima)
+            if count < minimum
+        ]
 
 
 @dataclass(frozen=True)
@@ -90,19 +99,44 @@ class ClientConstraint:
     require_binary_support: bool
 
     def __post_init__(self) -> None:
-        if min(self.minimum_observations, self.minimum_training_observations,
-               self.minimum_groups) < 1:
+        if (
+            min(self.minimum_observations, self.minimum_training_observations, self.minimum_groups)
+            < 1
+        ):
             raise ValueError("Client constraints must be positive")
         if self.minimum_training_observations > self.minimum_observations:
             raise ValueError("Training minimum cannot exceed the client minimum")
 
 
 MANIFEST_FIELDS = {
-    "assignments": ("fold", "scenario", "client_id", "observation_id", "label",
-                    "capture_id", "session_id", "group_id"),
-    "local_splits": ("fold", "scenario", "client_id", "observation_id", "label",
-                     "capture_id", "session_id", "group_id", "partition"),
+    "assignments": (
+        "fold",
+        "scenario",
+        "client_id",
+        "observation_id",
+        "label",
+        "capture_id",
+        "session_id",
+        "group_id",
+    ),
+    "local_splits": (
+        "fold",
+        "scenario",
+        "client_id",
+        "observation_id",
+        "label",
+        "capture_id",
+        "session_id",
+        "group_id",
+        "partition",
+    ),
     "fit_rows": ("client_id", "observation_id", "record", "label"),
-    "feature_dictionary": ("variant", "index", "output_feature", "source_feature",
-                           "kind", "detail"),
+    "feature_dictionary": (
+        "variant",
+        "index",
+        "output_feature",
+        "source_feature",
+        "kind",
+        "detail",
+    ),
 }

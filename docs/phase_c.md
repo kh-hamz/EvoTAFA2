@@ -1,4 +1,6 @@
-﻿# Phase C architecture and execution
+# Phase C architecture and execution
+
+The [current release contract](release_readiness.md) adds transformer `phase-c.transformer.v3` and predictor policy `edgeiiot.predictors.v3`. Literal categories, missing values and overflow buckets have disjoint identities. Old transformers require regeneration. Configuration/stage and label/feature manifests retain their v2 data contracts.
 
 ## Active v2 interface
 
@@ -29,7 +31,7 @@ intentional gate, not an empty or synthetic substitute for real outputs.
       local_split.py            Group-level local train/validation reservation
       preprocessing.py          Streaming fitter and frozen transformer class
       validation.py             Independent pretraining gate
-    src/edgefl/pipelines/
+    src/edgefl/pipelines/phaseC/
       phase_c_common.py         Phase B acceptance boundary
       phase_c_assign.py         Client-assignment orchestration
       phase_c_local_split.py    Local-split orchestration

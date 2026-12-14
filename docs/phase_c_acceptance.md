@@ -1,10 +1,12 @@
-﻿# Phase C acceptance evidence
+# Phase C acceptance evidence
+
+> Distribution note (2026-11-09): paths labeled local material refer to historical generated evidence or separately acquired dataset attachments. They are not packaged release dependencies or current acceptance. Use the current release-readiness and software-release-check guides for executable requirements.
 
 Scope: roadmap steps 10-13 only.
 
 ## Current stabilization evidence
 
-This document preserves the original Phase C acceptance results. For the v2 changes, the 89-test result, and the pending real-data recovery checkpoint, see the [2026-10-03 stabilization acceptance report](../reports/generated/phase_bc_stabilization_acceptance_2026-10-03.md).
+This document preserves the original Phase C acceptance results. For the v2 changes, the 89-test result, and the pending real-data recovery checkpoint, see the 2026-10-03 stabilization acceptance report (local material, excluded from source release: `../reports/generated/phase_bc_stabilization_acceptance_2026-10-03.md`).
 
 ## Software status
 
@@ -44,4 +46,4 @@ consume only a Phase C `validate-phase-c` completion whose report is `PASS` and 
 completion metadata sets `eligible_for_training` to true.
 
 See [Phase C architecture and commands](phase_c.md) and the existing
-[Phase B real-data handoff](../reports/generated/phase_b_handoff.md).
+Phase B real-data handoff (local material, excluded from source release: `../reports/generated/phase_b_handoff.md`).

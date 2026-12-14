@@ -5,13 +5,27 @@ from pathlib import Path
 
 from edgefl.contracts.phase_b import MANIFEST_FIELDS
 from edgefl.data.csv_reader import header, records
-from edgefl.data.schema import (EXCLUDE_FEATURES, canonical_values, digest, evidence_key,
-                                label, record_key, semantic_issues)
+from edgefl.data.schema import (
+    EXCLUDE_FEATURES,
+    canonical_values,
+    digest,
+    evidence_key,
+    label,
+    record_key,
+    semantic_issues,
+)
 from edgefl.data.storage import database, writer
 
 
-def recover(root: Path, registry: dict, audit: dict, selected_role: str,
-            directory: Path, progress=lambda **kw: None, chunk_size=10000) -> dict:
+def recover(
+    root: Path,
+    registry: dict,
+    audit: dict,
+    selected_role: str,
+    directory: Path,
+    progress=lambda **kw: None,
+    chunk_size=10000,
+) -> dict:
     selected = registry["selected"][selected_role]
     identity = next(item["sha256"] for item in registry["files"] if item["path"] == selected)
     path, aliases = root / selected, registry["label_aliases"]
@@ -33,16 +47,31 @@ def recover(root: Path, registry: dict, audit: dict, selected_role: str,
                 problem = ";".join(semantic_issues(names, record.values, aliases))
                 key = record_key(names, record.values, aliases)
                 normalized = canonical_values(names, record.values, aliases)
-                feature = digest([(name, value) for name, value in zip(names, normalized)
-                                  if name not in EXCLUDE_FEATURES])
+                feature = digest(
+                    [
+                        (name, value)
+                        for name, value in zip(names, normalized)
+                        if name not in EXCLUDE_FEATURES
+                    ]
+                )
                 evidence = evidence_key(names, record.values) or ""
                 canonical_label = label(record.values[names.index("Attack_type")], aliases)
                 db.execute("INSERT OR IGNORE INTO wanted VALUES (?)", (key,))
             else:
                 key, feature, evidence, canonical_label = "", "", "", ""
-            db.execute("INSERT INTO selected VALUES (?,?,?,?,?,?,?,?)",
-                       (record.number, f"{identity}:{record.number}", key, digest(record.values),
-                        feature, evidence, canonical_label, problem))
+            db.execute(
+                "INSERT INTO selected VALUES (?,?,?,?,?,?,?,?)",
+                (
+                    record.number,
+                    f"{identity}:{record.number}",
+                    key,
+                    digest(record.values),
+                    feature,
+                    evidence,
+                    canonical_label,
+                    problem,
+                ),
+            )
             if record.number % chunk_size == 0:
                 db.commit()
         db.commit()
@@ -58,13 +87,24 @@ def recover(root: Path, registry: dict, audit: dict, selected_role: str,
                     continue
                 key = record_key(names, record.values, aliases)
                 if db.execute("SELECT 1 FROM wanted WHERE key=?", (key,)).fetchone():
-                    db.execute("INSERT INTO candidate VALUES (?,?,?,?,?)",
-                               (key, pair["capture_id"], hashes[pair["csv"]],
-                                record.number, digest(record.values)))
+                    db.execute(
+                        "INSERT INTO candidate VALUES (?,?,?,?,?)",
+                        (
+                            key,
+                            pair["capture_id"],
+                            hashes[pair["csv"]],
+                            record.number,
+                            digest(record.values),
+                        ),
+                    )
                 if record.number % chunk_size == 0:
                     db.commit()
                 if record.number % 100000 == 0:
-                    progress(event="provenance_progress", capture=pair["capture_id"], records=record.number)
+                    progress(
+                        event="provenance_progress",
+                        capture=pair["capture_id"],
+                        records=record.number,
+                    )
             db.commit()
             progress(event="provenance_source_complete", capture=pair["capture_id"])
         db.execute("CREATE TABLE counts AS SELECT key,count(*) AS n FROM candidate GROUP BY key")
@@ -72,18 +112,60 @@ def recover(root: Path, registry: dict, audit: dict, selected_role: str,
         stream, out = writer(directory / "provenance.csv", MANIFEST_FIELDS["provenance"])
         with stream:
             query = "SELECT s.*,coalesce(c.n,0) FROM selected s LEFT JOIN counts c ON s.key=c.key ORDER BY s.n"
-            for n, oid, key, exact, feature, evidence, canonical_label, problem, count in db.execute(query):
-                status = "quarantined" if problem else ("verified" if count == 1 else "ambiguous" if count else "unmatched")
-                reason = problem or ("unique_canonical_source" if count == 1 else "multiple_candidate_origins" if count else "no_canonical_source")
+            for (
+                n,
+                oid,
+                key,
+                exact,
+                feature,
+                evidence,
+                canonical_label,
+                problem,
+                count,
+            ) in db.execute(query):
+                status = (
+                    "quarantined"
+                    if problem
+                    else ("verified" if count == 1 else "ambiguous" if count else "unmatched")
+                )
+                reason = problem or (
+                    "unique_canonical_source"
+                    if count == 1
+                    else "multiple_candidate_origins"
+                    if count
+                    else "no_canonical_source"
+                )
                 totals[status] += 1
-                out.writerow(dict(zip(MANIFEST_FIELDS["provenance"],
-                                      (oid,n,key,exact,feature,evidence,canonical_label,status,count,reason))))
+                out.writerow(
+                    dict(
+                        zip(
+                            MANIFEST_FIELDS["provenance"],
+                            (
+                                oid,
+                                n,
+                                key,
+                                exact,
+                                feature,
+                                evidence,
+                                canonical_label,
+                                status,
+                                count,
+                                reason,
+                            ),
+                        )
+                    )
+                )
         stream, out = writer(directory / "candidates.csv", MANIFEST_FIELDS["candidates"])
         with stream:
             for entry in db.execute("SELECT * FROM candidate ORDER BY key,capture,n"):
                 out.writerow(dict(zip(MANIFEST_FIELDS["candidates"], entry)))
     finally:
         db.close()
-    return {"selected": selected, "selected_sha256": identity, "observations": sum(totals.values()),
-            "statuses": dict(totals), "skipped_source_captures": skipped,
-            "membership": "Original selected logical records; never a source concatenation"}
+    return {
+        "selected": selected,
+        "selected_sha256": identity,
+        "observations": sum(totals.values()),
+        "statuses": dict(totals),
+        "skipped_source_captures": skipped,
+        "membership": "Original selected logical records; never a source concatenation",
+    }

@@ -1,5 +1,27 @@
 # Development workflow
 
+Current rules are in the [source release and evidence contract](release_readiness.md). Use supervised `check_phase_g.py --profile cpu` or `--profile cpu+cuda` for the selected device scope. Current reports use v2 execution/identity manifests; historical counts below do not authorize current learning. Model phases require the complete checkout and D-G dependencies described in the README.
+
+## Phase F environment and verification
+
+The [Phase F guide](phase_f.md) documents pymoo setup and separate prepare, replay, run,
+profile, review and acceptance commands. requirements-phase-f.lock extends the existing
+training lock. Run scripts/check_phase_f.py for complete A-F evidence. Its current results
+and real-data limits are recorded in [Phase F acceptance](phase_f_acceptance.md).
+Regenerate affected D/E artifacts after the F shared-engine/trust integration; do not reuse
+historical fingerprints.
+
+## Phase G execution and verification
+
+Follow the [Phase G guide](phase_g.md) for compilation, upstream bindings, clean-first
+execution, policy calibration, profiling, explicit reviews and sequential queue recovery.
+Run `.venv/Scripts/python.exe scripts/check_phase_g.py` for complete A-G software evidence.
+Keep source and test files stable during this run because fixtures verify implementation lineage.
+The runner preserves historical reports before publishing fresh D/E/F/G reports.
+See [Phase G acceptance](phase_g_acceptance.md) for measured results and outstanding research gates.
+An accepted real-data B-to-C gate and applicable D/E/F evidence remain mandatory.
+Phase H final-test execution and CICIoT2023 replication are outside this implementation.
+
 Phases B and C are implemented in separate domain and orchestration modules. See
 [Phase B architecture, contracts, and commands](phase_b.md) and
 [Phase C architecture and commands](phase_c.md). The foundation specification below
@@ -110,8 +132,8 @@ The evidence limitation must be resolved and Phases B-C rerun before real-data m
 experiments. Capture-recovery approval remains a separate checkpoint. Synthetic component
 tests may support development without changing that requirement.
 Phase D exposes separate learning commands described in [its guide](phase_d.md).
-There is no generic train command. Phases E-H remain planned, pending applicable
-Phase D acceptance and separate implementation authorization.
+There is no generic train command. Phase E provides [separate trust pipelines](phase_e.md),
+gated by current Phase D acceptance. Phases F-H remain planned.
 
 Every future real-data experiment entrypoint, including resume, must call
 load_training_ready from edgefl.client_data.storage with explicit dataset, task, fold,
@@ -133,3 +155,15 @@ main comparisons. Neither final-test results nor hidden runtime adjustments choo
 The 2026-10-04 refinement changes documentation only. Existing contract versions,
 configuration, tests, and historical acceptance results remain intact. Future source and
 protocol snapshots capture the revised documents; do not rewrite historical snapshots.
+
+## Phase E implementation workflow
+
+Use the Phase D training environment and run `scripts/check_phase_e.py` for A-E regression
+evidence. Follow [the Phase E specification](phase_e_implementation_plan.md) and command guide.
+The shared federated-session extraction changes D's implementation hash; regenerate affected
+D artifacts and current test evidence before using them as E prerequisites. Do not retag old
+completions. The historical documentation-only statement above describes the 2026-10-04 revision.
+
+Clean calibration uses seeds 101/102, with independent audit seed 103. Comparison seeds remain
+11/22/33/44/55. Calibration and attack plans are immutable and must match resumed runs.
+Keep simulator truth separate from defense requests and report passive baseline scoring costs.
