@@ -1,5 +1,9 @@
 # Edge-IIoTset FL Research
 
+Initial global model training uses the profile-driven raw CSV route documented in [IDS training](docs/ids_training.md). The source manifest includes ten Normal recordings and thirteen attack recordings, with Vulnerability Scanner excluded. CSV preparation is manual. Use validate-ids-manifest, validate-ids-preparation, split-ids-data, fit-ids-preprocessing, train-ids, and evaluate-ids for this route.
+
+The public centralized entry point is `train-ids --split <path/to/split.json> --config configs/ids_training.json --output <new-directory>`. It consumes frozen preprocessing for that split. The active prepared dataset is MITM-v2. See the [checked artifact paths and execution status](docs/ids_training.md#current-checked-artifacts) before starting a run. The retired `train-centralized` command returns migration guidance. Archived selected-DNN results remain historical evidence. Legacy federation continues to use its existing internal executors and checked artifacts.
+
 The [current source release and evidence contract](docs/release_readiness.md) defines supported packaging, software profiles, artifact versions and remaining data/VM gates. Earlier phase acceptance counts are historical.
 
 See [Phase B/C v2 stabilization](docs/phase_bc_stabilization.md) for current configuration and interface
@@ -11,7 +15,7 @@ verification, isolated groups, both global split protocols, trusted panels, and
 the final dataset gate. Phase C implements group-preserving client assignment,
 client-local validation, frozen training-only preprocessing, and the pretraining gate.
 Phase D implements clean centralized and federated baselines, diagnostics, resume and
-learning review. Real-data model execution remains blocked until the B-to-C gate passes.
+learning review. The historical Phase D route requires the B-to-C gate. The initial global model uses the standalone IDS preparation contract.
 Phase E implements controlled attacks, trusted quality/expertise, calibrated risk, temporal
 reputation, and fixed adaptive/frozen weighting. Phase F adds pymoo NSGA-II aggregation,
 actual-model fitness, search replay and profiling. Phase G adds compiled experiment matrices,

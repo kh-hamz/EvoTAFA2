@@ -19,6 +19,7 @@ __pycache__/
 /runs/**
 !/runs/.gitkeep
 /reports/generated/
+.codex
 
 /EvoTAFA2/
 /docs/

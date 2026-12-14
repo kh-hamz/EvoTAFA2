@@ -7,8 +7,7 @@
 - NEVER USE EM DASHES. Use commas or hyphens instead. 
 
 ## Code Quality Rules (all projects) 
-- No "Placeholder" Logic: Do not leave comments like // implement logic here. 
-Implement it or ask for clarification. 
+- No "Placeholder" Logic: Do not leave comments like // implement logic here. Implement it or ask for clarification. 
 - Don't add abstractions beyond what the current task requires. 
 - Secrets go in .env (gitignored + dockerignored), never hardcoded.
 
