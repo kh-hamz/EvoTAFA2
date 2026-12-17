@@ -1,0 +1,23 @@
+{
+  "include": [
+    "src",
+    "tests",
+    "scripts"
+  ],
+  "exclude": [
+    "**/__pycache__",
+    ".venv",
+    ".git",
+    "archive",
+    "artifacts",
+    "data",
+    "runs",
+    "reports"
+  ],
+  "executionEnvironments": [
+    {
+      "root": ".",
+      "extraPaths": ["src", "tests", "scripts"]
+    }
+  ]
+}

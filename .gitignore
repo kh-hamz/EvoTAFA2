@@ -24,3 +24,5 @@ __pycache__/
 /EvoTAFA2/
 /docs/
 /reports/
+/papers/
+.vscode
