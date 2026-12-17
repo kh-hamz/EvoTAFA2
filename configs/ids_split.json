@@ -1,0 +1,10 @@
+{
+  "client_pool": 0.7,
+  "trusted": 0.075,
+  "selection_validation": 0.075,
+  "test": 0.15,
+  "local_validation_fraction": 0.2,
+  "coverage_exceptions": {
+    "DDoS_ICMP": ["train", "selection_validation", "test"]
+  }
+}

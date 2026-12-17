@@ -1,0 +1,10 @@
+{
+  "schema_version": "ids.training.v1",
+  "device": "cuda",
+  "threads": 6,
+  "seed": 11,
+  "learning_rate": 0.001,
+  "batch_size": 256,
+  "epochs": 100,
+  "class_weights": {"Fingerprinting": 2.0, "MITM": 2.0}
+}

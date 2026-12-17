@@ -1,0 +1,442 @@
+{
+  "schema_version": "ids.profile.v1",
+  "dataset_version": "edgeiiot-raw-csv-v1",
+  "fields": {
+    "Attack_label": "numeric",
+    "Attack_type": "categorical",
+    "arp.dst.proto_ipv4": "categorical",
+    "arp.hw.size": "numeric",
+    "arp.opcode": "numeric",
+    "arp.src.proto_ipv4": "categorical",
+    "dns.qry.name": "categorical",
+    "dns.qry.name.len": "numeric",
+    "dns.qry.qu": "numeric",
+    "dns.qry.type": "numeric",
+    "dns.retransmission": "numeric",
+    "dns.retransmit_request": "numeric",
+    "dns.retransmit_request_in": "numeric",
+    "frame.time": "categorical",
+    "http.content_length": "numeric",
+    "http.file_data": "categorical",
+    "http.referer": "categorical",
+    "http.request.full_uri": "categorical",
+    "http.request.method": "categorical",
+    "http.request.uri.query": "categorical",
+    "http.request.version": "categorical",
+    "http.response": "numeric",
+    "http.tls_port": "numeric",
+    "icmp.checksum": "numeric",
+    "icmp.seq_le": "numeric",
+    "icmp.transmit_timestamp": "numeric",
+    "icmp.unused": "categorical",
+    "ip.dst_host": "categorical",
+    "ip.src_host": "categorical",
+    "mbtcp.len": "numeric",
+    "mbtcp.trans_id": "numeric",
+    "mbtcp.unit_id": "numeric",
+    "mqtt.conack.flags": "numeric",
+    "mqtt.conflag.cleansess": "numeric",
+    "mqtt.conflags": "numeric",
+    "mqtt.hdrflags": "numeric",
+    "mqtt.len": "numeric",
+    "mqtt.msg": "categorical",
+    "mqtt.msg_decoded_as": "categorical",
+    "mqtt.msgtype": "numeric",
+    "mqtt.proto_len": "numeric",
+    "mqtt.protoname": "categorical",
+    "mqtt.topic": "categorical",
+    "mqtt.topic_len": "numeric",
+    "mqtt.ver": "numeric",
+    "tcp.ack": "numeric",
+    "tcp.ack_raw": "numeric",
+    "tcp.checksum": "numeric",
+    "tcp.connection.fin": "numeric",
+    "tcp.connection.rst": "numeric",
+    "tcp.connection.syn": "numeric",
+    "tcp.connection.synack": "numeric",
+    "tcp.dstport": "numeric",
+    "tcp.flags": "numeric",
+    "tcp.flags.ack": "numeric",
+    "tcp.len": "numeric",
+    "tcp.options": "categorical",
+    "tcp.payload": "categorical",
+    "tcp.seq": "numeric",
+    "tcp.srcport": "numeric",
+    "udp.port": "numeric",
+    "udp.stream": "numeric",
+    "udp.time_delta": "numeric"
+  },
+  "labels": [
+    "Normal",
+    "Backdoor",
+    "DDoS_HTTP",
+    "DDoS_ICMP",
+    "DDoS_TCP",
+    "DDoS_UDP",
+    "Fingerprinting",
+    "MITM",
+    "Password",
+    "Port_Scanning",
+    "Ransomware",
+    "SQL_injection",
+    "Uploading",
+    "XSS"
+  ],
+  "benign_label": "Normal",
+  "label_field": "Attack_type",
+  "binary_label_field": "Attack_label",
+  "aliases": {
+    "OS_Fingerprinting": "Fingerprinting"
+  },
+  "excluded_fields": [
+    "Attack_label",
+    "Attack_type",
+    "arp.dst.proto_ipv4",
+    "arp.src.proto_ipv4",
+    "dns.qry.name",
+    "dns.retransmit_request",
+    "dns.retransmit_request_in",
+    "frame.time",
+    "http.file_data",
+    "http.referer",
+    "http.request.full_uri",
+    "http.request.uri.query",
+    "icmp.checksum",
+    "icmp.seq_le",
+    "icmp.transmit_timestamp",
+    "ip.dst_host",
+    "ip.src_host",
+    "mqtt.msg",
+    "mqtt.msg_decoded_as",
+    "mqtt.topic",
+    "tcp.ack",
+    "tcp.ack_raw",
+    "tcp.checksum",
+    "tcp.payload",
+    "tcp.seq",
+    "udp.stream"
+  ],
+  "extraction": "edgeiiot.published-csv.63.v1",
+  "preparation": "manual",
+  "numeric_rules": {
+    "Attack_label": {
+      "minimum": 0,
+      "integer": true
+    },
+    "arp.hw.size": {
+      "minimum": 0,
+      "integer": true
+    },
+    "arp.opcode": {
+      "minimum": 0,
+      "integer": true
+    },
+    "dns.qry.name.len": {
+      "minimum": 0,
+      "integer": true
+    },
+    "dns.qry.qu": {
+      "minimum": 0,
+      "integer": true
+    },
+    "dns.qry.type": {
+      "minimum": 0,
+      "integer": true
+    },
+    "dns.retransmission": {
+      "minimum": 0,
+      "integer": true
+    },
+    "dns.retransmit_request": {
+      "minimum": 0,
+      "integer": true
+    },
+    "dns.retransmit_request_in": {
+      "minimum": 0,
+      "integer": true
+    },
+    "http.content_length": {
+      "minimum": 0,
+      "integer": true
+    },
+    "http.response": {
+      "minimum": 0,
+      "integer": true
+    },
+    "http.tls_port": {
+      "minimum": 0,
+      "integer": true
+    },
+    "icmp.checksum": {
+      "minimum": 0,
+      "integer": true
+    },
+    "icmp.seq_le": {
+      "minimum": 0,
+      "integer": true
+    },
+    "icmp.transmit_timestamp": {
+      "minimum": 0,
+      "integer": true
+    },
+    "mbtcp.len": {
+      "minimum": 0,
+      "integer": true
+    },
+    "mbtcp.trans_id": {
+      "minimum": 0,
+      "integer": true
+    },
+    "mbtcp.unit_id": {
+      "minimum": 0,
+      "integer": true
+    },
+    "mqtt.conack.flags": {
+      "minimum": 0,
+      "integer": true
+    },
+    "mqtt.conflag.cleansess": {
+      "minimum": 0,
+      "integer": true
+    },
+    "mqtt.conflags": {
+      "minimum": 0,
+      "integer": true
+    },
+    "mqtt.hdrflags": {
+      "minimum": 0,
+      "integer": true
+    },
+    "mqtt.len": {
+      "minimum": 0,
+      "integer": true
+    },
+    "mqtt.msgtype": {
+      "minimum": 0,
+      "integer": true
+    },
+    "mqtt.proto_len": {
+      "minimum": 0,
+      "integer": true
+    },
+    "mqtt.topic_len": {
+      "minimum": 0,
+      "integer": true
+    },
+    "mqtt.ver": {
+      "minimum": 0,
+      "integer": true
+    },
+    "tcp.ack": {
+      "minimum": 0,
+      "integer": true
+    },
+    "tcp.ack_raw": {
+      "minimum": 0,
+      "integer": true
+    },
+    "tcp.checksum": {
+      "minimum": 0,
+      "integer": true
+    },
+    "tcp.connection.fin": {
+      "minimum": 0,
+      "integer": true
+    },
+    "tcp.connection.rst": {
+      "minimum": 0,
+      "integer": true
+    },
+    "tcp.connection.syn": {
+      "minimum": 0,
+      "integer": true
+    },
+    "tcp.connection.synack": {
+      "minimum": 0,
+      "integer": true
+    },
+    "tcp.dstport": {
+      "minimum": 0,
+      "integer": true,
+      "maximum": 65535
+    },
+    "tcp.flags": {
+      "minimum": 0,
+      "integer": true
+    },
+    "tcp.flags.ack": {
+      "minimum": 0,
+      "integer": true
+    },
+    "tcp.len": {
+      "minimum": 0,
+      "integer": true
+    },
+    "tcp.seq": {
+      "minimum": 0,
+      "integer": true
+    },
+    "tcp.srcport": {
+      "minimum": 0,
+      "integer": true,
+      "maximum": 65535
+    },
+    "udp.port": {
+      "minimum": 0,
+      "integer": true,
+      "maximum": 65535
+    },
+    "udp.stream": {
+      "minimum": 0,
+      "integer": true
+    },
+    "udp.time_delta": {
+      "minimum": 0
+    }
+  },
+  "source_scope": {
+    "dataset_version": "edgeiiot-raw-csv-v1",
+    "sources_per_label": {
+      "Backdoor": 1,
+      "DDoS_HTTP": 1,
+      "DDoS_ICMP": 1,
+      "DDoS_TCP": 1,
+      "DDoS_UDP": 1,
+      "Normal": 10,
+      "MITM": 1,
+      "Fingerprinting": 1,
+      "Password": 1,
+      "Port_Scanning": 1,
+      "Ransomware": 1,
+      "SQL_injection": 1,
+      "Uploading": 1,
+      "XSS": 1
+    },
+    "sources": [
+      {
+        "path": "archive/Edge-IIoTset dataset/Attack traffic/Backdoor_attack.csv",
+        "capture_id": "Backdoor_attack",
+        "expected_label": "Backdoor"
+      },
+      {
+        "path": "archive/Edge-IIoTset dataset/Attack traffic/DDoS_HTTP_Flood_attack.csv",
+        "capture_id": "DDoS_HTTP_Flood_attack",
+        "expected_label": "DDoS_HTTP"
+      },
+      {
+        "path": "archive/Edge-IIoTset dataset/Attack traffic/DDoS_ICMP_Flood_attack.csv",
+        "capture_id": "DDoS_ICMP_Flood_attack",
+        "expected_label": "DDoS_ICMP"
+      },
+      {
+        "path": "archive/Edge-IIoTset dataset/Attack traffic/DDoS_TCP_SYN_Flood_attack.csv",
+        "capture_id": "DDoS_TCP_SYN_Flood_attack",
+        "expected_label": "DDoS_TCP"
+      },
+      {
+        "path": "archive/Edge-IIoTset dataset/Attack traffic/DDoS_UDP_Flood_attack.csv",
+        "capture_id": "DDoS_UDP_Flood_attack",
+        "expected_label": "DDoS_UDP"
+      },
+      {
+        "path": "archive/Edge-IIoTset dataset/Normal traffic/Distance/Distance.csv",
+        "capture_id": "Distance",
+        "expected_label": "Normal"
+      },
+      {
+        "path": "archive/Edge-IIoTset dataset/Normal traffic/Flame_Sensor/Flame_Sensor.csv",
+        "capture_id": "Flame_Sensor",
+        "expected_label": "Normal"
+      },
+      {
+        "path": "archive/Edge-IIoTset dataset/Normal traffic/Heart_Rate/Heart_Rate.csv",
+        "capture_id": "Heart_Rate",
+        "expected_label": "Normal"
+      },
+      {
+        "path": "archive/Edge-IIoTset dataset/Normal traffic/IR_Receiver/IR_Receiver.csv",
+        "capture_id": "IR_Receiver",
+        "expected_label": "Normal"
+      },
+      {
+        "path": "archive/Edge-IIoTset dataset/Attack traffic/MITM_attack.csv",
+        "capture_id": "MITM_attack",
+        "expected_label": "MITM"
+      },
+      {
+        "path": "archive/Edge-IIoTset dataset/Normal traffic/Modbus/Modbus.csv",
+        "capture_id": "Modbus",
+        "expected_label": "Normal"
+      },
+      {
+        "path": "archive/Edge-IIoTset dataset/Attack traffic/OS_Fingerprinting_attack.csv",
+        "capture_id": "OS_Fingerprinting_attack",
+        "expected_label": "Fingerprinting"
+      },
+      {
+        "path": "archive/Edge-IIoTset dataset/Attack traffic/Password_attack.csv",
+        "capture_id": "Password_attack",
+        "expected_label": "Password"
+      },
+      {
+        "path": "archive/Edge-IIoTset dataset/Attack traffic/Port_Scanning_attack.csv",
+        "capture_id": "Port_Scanning_attack",
+        "expected_label": "Port_Scanning"
+      },
+      {
+        "path": "archive/Edge-IIoTset dataset/Attack traffic/Ransomware_attack.csv",
+        "capture_id": "Ransomware_attack",
+        "expected_label": "Ransomware"
+      },
+      {
+        "path": "archive/Edge-IIoTset dataset/Attack traffic/SQL_injection_attack.csv",
+        "capture_id": "SQL_injection_attack",
+        "expected_label": "SQL_injection"
+      },
+      {
+        "path": "archive/Edge-IIoTset dataset/Normal traffic/Soil_Moisture/Soil_Moisture.csv",
+        "capture_id": "Soil_Moisture",
+        "expected_label": "Normal"
+      },
+      {
+        "path": "archive/Edge-IIoTset dataset/Normal traffic/Sound_Sensor/Sound_Sensor.csv",
+        "capture_id": "Sound_Sensor",
+        "expected_label": "Normal"
+      },
+      {
+        "path": "archive/Edge-IIoTset dataset/Normal traffic/Temperature_and_Humidity/Temperature_and_Humidity.csv",
+        "capture_id": "Temperature_and_Humidity",
+        "expected_label": "Normal"
+      },
+      {
+        "path": "archive/Edge-IIoTset dataset/Attack traffic/Uploading_attack.csv",
+        "capture_id": "Uploading_attack",
+        "expected_label": "Uploading"
+      },
+      {
+        "path": "archive/Edge-IIoTset dataset/Normal traffic/Water_Level/Water_Level.csv",
+        "capture_id": "Water_Level",
+        "expected_label": "Normal"
+      },
+      {
+        "path": "archive/Edge-IIoTset dataset/Attack traffic/XSS_attack.csv",
+        "capture_id": "XSS_attack",
+        "expected_label": "XSS"
+      },
+      {
+        "path": "archive/Edge-IIoTset dataset/Normal traffic/phValue/phValue.csv",
+        "capture_id": "phValue",
+        "expected_label": "Normal"
+      }
+    ],
+    "exclusions": [
+      {
+        "path": "archive/Edge-IIoTset dataset/Attack traffic/Vulnerability_scanner_attack.csv",
+        "capture_id": "Vulnerability_scanner_attack",
+        "expected_label": "Vulnerability_scanner",
+        "reason": "Publisher PCAP reproduces structural read failure",
+        "evidence": "reports/EDGEIIOT_SCANNER_PUBLISHER_REDOWNLOAD_CHECK_2026-12-02.md"
+      }
+    ]
+  }
+}
