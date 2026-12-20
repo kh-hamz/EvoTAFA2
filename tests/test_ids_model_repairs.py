@@ -24,40 +24,64 @@ class ModelRepairs(unittest.TestCase):
         data = TensorDataset(torch.tensor([[1.0], [2.0]]), torch.tensor([0, 1]))
         values = {"device": "cpu", "batch_size": 2}
         optimizer = torch.optim.SGD(model.parameters(), lr=0)
-        expected = torch.nn.functional.cross_entropy(model(data.tensors[0]), data.tensors[1],
-                                                     weight=torch.tensor([1.0, 2.0]))
-        weighted = train_epochs(model, data, optimizer, values, 11, "fixture", 1, 1,
-                                class_weights=[1.0, 2.0])
+        expected = torch.nn.functional.cross_entropy(
+            model(data.tensors[0]), data.tensors[1], weight=torch.tensor([1.0, 2.0])
+        )
+        weighted = train_epochs(
+            model, data, optimizer, values, 11, "fixture", 1, 1, class_weights=[1.0, 2.0]
+        )
         ordinary = train_epochs(model, data, optimizer, values, 11, "fixture", 1, 1)
-        self.assertAlmostEqual(weighted["training_cross_entropy"], float(expected.detach()), places=6)
+        self.assertAlmostEqual(
+            weighted["training_cross_entropy"], float(expected.detach()), places=6
+        )
         self.assertGreater(weighted["training_cross_entropy"], ordinary["training_cross_entropy"])
 
     def test_config_rejects_invalid_weights(self):
         value = read(Path("configs/ids_training.json"))
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "config.json"
-            for weights in ({"MITM": 0}, {"MITM": -1}, {"MITM": True}, {"MITM": 1e100},
-                            {"MITM": 1e-100}, []):
+            for weights in (
+                {"MITM": 0},
+                {"MITM": -1},
+                {"MITM": True},
+                {"MITM": 1e100},
+                {"MITM": 1e-100},
+                [],
+            ):
                 value["class_weights"] = weights
                 path.write_text(json.dumps(value))
-                with self.subTest(weights=weights), self.assertRaisesRegex(ValueError, "Class weights"):
+                with (
+                    self.subTest(weights=weights),
+                    self.assertRaisesRegex(ValueError, "Class weights"),
+                ):
                     training_config(path)
 
     def test_posttransform_support_and_absent_class(self):
-        profile = DatasetProfile({"fields": {"x": "numeric"}, "excluded_fields": [],
-                                  "labels": ["Normal", "Attack", "Absent"]})
+        profile = DatasetProfile(
+            {
+                "fields": {"x": "numeric"},
+                "excluded_fields": [],
+                "labels": ["Normal", "Attack", "Absent"],
+            }
+        )
         transformer = SimpleNamespace(transform=lambda fields, row: [float(row[0]) > 1])
         with sqlite3.connect(":memory:") as db:
             db.execute("CREATE TABLE observations(gid TEXT,label TEXT,features TEXT,role TEXT)")
-            db.executemany("INSERT INTO observations VALUES(?,?,?,?)", [
-                ("one", "Normal", '["0"]', "test"),
-                ("two", "Normal", '["1"]', "test"),
-                ("three", "Attack", '["2"]', "test"),
-            ])
+            db.executemany(
+                "INSERT INTO observations VALUES(?,?,?,?)",
+                [
+                    ("one", "Normal", '["0"]', "test"),
+                    ("two", "Normal", '["1"]', "test"),
+                    ("three", "Attack", '["2"]', "test"),
+                ],
+            )
             support = role_support(db, "test", profile, transformer)
-        self.assertEqual(support["Normal"], {"rows": 2, "cleaned_groups": 2, "model_input_groups": 1})
-        report = label_metrics({"confusion": [[2, 0, 0], [1, 0, 0], [0, 0, 0]]},
-                               profile.values["labels"], support)
+        self.assertEqual(
+            support["Normal"], {"rows": 2, "cleaned_groups": 2, "model_input_groups": 1}
+        )
+        report = label_metrics(
+            {"confusion": [[2, 0, 0], [1, 0, 0], [0, 0, 0]]}, profile.values["labels"], support
+        )
         self.assertIsNone(report["per_class"]["Absent"]["recall"])
         self.assertEqual(report["per_class"]["Attack"]["recall"], 0)
         self.assertEqual(report["per_class"]["Attack"]["precision"], 0)
@@ -80,7 +104,9 @@ class ModelRepairs(unittest.TestCase):
             self.prediction_bundle(1, torch.tensor([[float("inf"), 0.0]])).predict(["1"])
 
     def test_direct_prediction_rejects_nonfinite_probability(self):
-        with patch.object(torch.Tensor, "softmax", return_value=torch.tensor([[float("nan"), 1.0]])):
+        with patch.object(
+            torch.Tensor, "softmax", return_value=torch.tensor([[float("nan"), 1.0]])
+        ):
             with self.assertRaisesRegex(ValueError, "Nonfinite probabilities during prediction"):
                 self.prediction_bundle(0).predict(["0"])
 

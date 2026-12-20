@@ -43,8 +43,9 @@ def clean_cell(name, raw, profile):
     rule = profile["numeric_rules"].get(name, {})
     if rule.get("integer") and number != number.to_integral_value():
         return "", "invalid_integer"
-    if (("minimum" in rule and number < Decimal(str(rule["minimum"])))
-            or ("maximum" in rule and number > Decimal(str(rule["maximum"])))):
+    if ("minimum" in rule and number < Decimal(str(rule["minimum"]))) or (
+        "maximum" in rule and number > Decimal(str(rule["maximum"]))
+    ):
         return "", "outside_domain"
     return "0" if number == 0 else format(number, "f"), None
 
@@ -58,11 +59,15 @@ def prepare_source(root_string, source, profile, output_string):
     samples, sampled_decisions = {}, set()
     retained = total = 0
     last = None
-    converters = [lru_cache(maxsize=4096)(
-        lambda raw, name=name: clean_cell(name, raw, profile)) for name in predictors]
+    converters = [
+        lru_cache(maxsize=4096)(lambda raw, name=name: clean_cell(name, raw, profile))
+        for name in predictors
+    ]
     source_path = root / source["path"]
-    with source_path.open(encoding="utf-8-sig", newline="") as src, shard.open(
-            "x", encoding="utf-8", newline="") as dst:
+    with (
+        source_path.open(encoding="utf-8-sig", newline="") as src,
+        shard.open("x", encoding="utf-8", newline="") as dst,
+    ):
         reader, writer = csv.reader(src, strict=True), csv.writer(dst, lineterminator="\n")
         names = next(reader)
         if len(names) != len(set(names)) or set(names) != set(profile["fields"]):
@@ -102,8 +107,12 @@ def prepare_source(root_string, source, profile, output_string):
             if "0" in values:
                 decisions.append("valid_zero_preserved")
             novel = set(decisions) - sampled_decisions
-            sample = {"record": total, "source_values": row, "prepared_row": prepared_row,
-                      "decisions": decisions}
+            sample = {
+                "record": total,
+                "source_values": row,
+                "prepared_row": prepared_row,
+                "decisions": decisions,
+            }
             if novel or retained == 1 or total == 1000:
                 samples[total] = sample
                 sampled_decisions.update(decisions)
@@ -125,8 +134,9 @@ def prepare_source(root_string, source, profile, output_string):
             sample = samples[record]
             if row != sample["source_values"]:
                 raise ValueError("Source sample changed during preparation")
-            expected = [clean_cell(name, row[index], profile)[0]
-                        for name, index in zip(predictors, indices)]
+            expected = [
+                clean_cell(name, row[index], profile)[0] for name, index in zip(predictors, indices)
+            ]
             if sample["prepared_row"] is not None and expected != sample["prepared_row"][4:]:
                 raise ValueError("Source sample cleaning mismatch")
             checked_source.add(record)
@@ -143,32 +153,48 @@ def prepare_source(root_string, source, profile, output_string):
                     raise ValueError("Prepared sample mismatch")
                 checked_shard.add(record)
     expected_samples = {r for r, s in samples.items() if s["prepared_row"] is not None}
-    if (checked_source != set(samples) or checked_shard != expected_samples
-            or actual_retained != retained or total != retained + sum(excluded.values())):
+    if (
+        checked_source != set(samples)
+        or checked_shard != expected_samples
+        or actual_retained != retained
+        or total != retained + sum(excluded.values())
+    ):
         raise ValueError("Source review or count reconciliation failed")
     if reference(root, source_path)["sha256"] != source["sha256"]:
         raise ValueError("Original source changed during preparation")
-    evidence = {"capture_id": source["capture_id"], "source_sha256": source["sha256"],
-                "comparison_status": "PASS", "source_header": names,
-                "reason_counts": dict(sorted(reasons.items())),
-                "samples": [samples[r] for r in sorted(samples)]}
+    evidence = {
+        "capture_id": source["capture_id"],
+        "source_sha256": source["sha256"],
+        "comparison_status": "PASS",
+        "source_header": names,
+        "reason_counts": dict(sorted(reasons.items())),
+        "samples": [samples[r] for r in sorted(samples)],
+    }
     write(output / (source["capture_id"] + "-review.json"), evidence)
-    counts = {"input": total, "retained": retained, "excluded": dict(excluded),
-              "invalid_cells": dict(sorted(invalid.items()))}
+    counts = {
+        "input": total,
+        "retained": retained,
+        "excluded": dict(excluded),
+        "invalid_cells": dict(sorted(invalid.items())),
+    }
     print(f"Completed {source['capture_id']}: {retained:,}/{total:,} retained", flush=True)
     return source["capture_id"], reference(root, shard), counts
-
 
 
 def verify_reuse(root_string, source, profile, output_string, shard, expected_counts):
     root = Path(root_string)
     predictors = DatasetProfile(profile).predictors
-    converters = [lru_cache(maxsize=4096)(
-        lambda raw, name=name: clean_cell(name, raw, profile)) for name in predictors]
+    converters = [
+        lru_cache(maxsize=4096)(lambda raw, name=name: clean_cell(name, raw, profile))
+        for name in predictors
+    ]
     counts = {"input": 0, "retained": 0, "excluded": {}, "invalid_cells": {}}
     invalid, excluded = Counter(), Counter()
     checked(root, source)
-    with (root / source["path"]).open(encoding="utf-8-sig", newline="") as original, checked(root, shard).open(encoding="utf-8", newline="") as prepared:
+    with (
+        (root / source["path"]).open(encoding="utf-8-sig", newline="") as original,
+        checked(root, shard).open(encoding="utf-8", newline="") as prepared,
+    ):
         reader, existing = csv.reader(original, strict=True), csv.reader(prepared, strict=True)
         names = next(reader)
         if len(set(names)) != len(names) or set(names) != set(profile["fields"]):
@@ -179,8 +205,10 @@ def verify_reuse(root_string, source, profile, output_string, shard, expected_co
         for number, row in enumerate(reader, 1):
             if len(row) != len(names):
                 raise ValueError(f"Reuse source width mismatch: {source['capture_id']}:{number}")
-            label = profile["aliases"].get(row[names.index(profile["label_field"])].strip(),
-                                          row[names.index(profile["label_field"])].strip())
+            label = profile["aliases"].get(
+                row[names.index(profile["label_field"])].strip(),
+                row[names.index(profile["label_field"])].strip(),
+            )
             binary = Decimal(row[names.index(profile["binary_label_field"])])
             if label != source["expected_label"] or binary != (label != profile["benign_label"]):
                 raise ValueError(f"Reuse label mismatch: {source['capture_id']}:{number}")
@@ -194,10 +222,18 @@ def verify_reuse(root_string, source, profile, output_string, shard, expected_co
                 expected = [source["sha256"], str(number), source["capture_id"], label, *values]
                 actual = next(existing, None)
                 if actual != expected:
-                    differences = [name for name, a, b in zip(
-                        ["source_sha256", "record", "capture_id", "label", *predictors],
-                        actual or [], expected) if a != b]
-                    raise ValueError(f"Reuse mismatch capture={source['capture_id']}, record={number}, fields={differences}, missing_row={actual is None}")
+                    differences = [
+                        name
+                        for name, a, b in zip(
+                            ["source_sha256", "record", "capture_id", "label", *predictors],
+                            actual or [],
+                            expected,
+                        )
+                        if a != b
+                    ]
+                    raise ValueError(
+                        f"Reuse mismatch capture={source['capture_id']}, record={number}, fields={differences}, missing_row={actual is None}"
+                    )
                 counts["retained"] += 1
             else:
                 excluded["no_usable_retained_predictor"] += 1
@@ -206,11 +242,14 @@ def verify_reuse(root_string, source, profile, output_string, shard, expected_co
             raise ValueError(f"Unexpected trailing reuse row: {source['capture_id']}")
     counts.update(excluded=dict(excluded), invalid_cells=dict(sorted(invalid.items())))
     if counts != expected_counts:
-        raise ValueError(f"Reuse counts mismatch: {source['capture_id']}; expected={expected_counts}; actual={counts}")
+        raise ValueError(
+            f"Reuse counts mismatch: {source['capture_id']}; expected={expected_counts}; actual={counts}"
+        )
     checked(root, source)
     checked(root, shard)
     print(f"Verified reused {source['capture_id']}: {counts['retained']} rows", flush=True)
     return source["capture_id"], shard, counts
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -221,11 +260,13 @@ def main():
     parser.add_argument("--reuse-preparation")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
+
     def workspace_path(value):
         path = (root / value).resolve()
         if not path.is_relative_to(root):
             raise ValueError("Preparation paths must stay in workspace")
         return path
+
     manifest_path, profile_path = workspace_path(args.manifest), workspace_path(args.profile)
     profile = DatasetProfile.load(profile_path)
     manifest = validate_manifest(root, manifest_path, profile)
@@ -239,15 +280,30 @@ def main():
     tool_snapshot = code_directory / "prepare_ids_csv.py"
     tool_snapshot.write_bytes(Path(__file__).read_bytes())
     (code_directory / "schema.py").write_bytes((root / "src/edgefl/data/schema.py").read_bytes())
-    write(output / "invocation.json", {"argv": sys.argv, "tool": reference(root, tool_snapshot),
-          "manifest": manifest_ref, "profile": profile_ref})
+    write(
+        output / "invocation.json",
+        {
+            "argv": sys.argv,
+            "tool": reference(root, tool_snapshot),
+            "manifest": manifest_ref,
+            "profile": profile_ref,
+        },
+    )
     results = {}
     reusable = {}
     reuse_path = workspace_path(args.reuse_preparation) if args.reuse_preparation else None
     if reuse_path:
         previous, previous_profile, previous_manifest = load_preparation(root, reuse_path)
-        for key in ("fields", "labels", "benign_label", "label_field", "binary_label_field",
-                    "aliases", "excluded_fields", "numeric_rules"):
+        for key in (
+            "fields",
+            "labels",
+            "benign_label",
+            "label_field",
+            "binary_label_field",
+            "aliases",
+            "excluded_fields",
+            "numeric_rules",
+        ):
             if previous_profile.values[key] != profile.values[key]:
                 raise ValueError(f"Reuse cleaning semantics differ: {key}")
         old_sources = {entry["capture_id"]: entry for entry in previous_manifest["sources"]}
@@ -265,50 +321,91 @@ def main():
             candidate = reusable.get(source["capture_id"])
             if candidate and candidate[0] == source:
                 reused.append(source["capture_id"])
-                futures.append(pool.submit(verify_reuse, str(root), source, profile.values,
-                                           str(output), candidate[1], candidate[2]))
+                futures.append(
+                    pool.submit(
+                        verify_reuse,
+                        str(root),
+                        source,
+                        profile.values,
+                        str(output),
+                        candidate[1],
+                        candidate[2],
+                    )
+                )
             else:
-                futures.append(pool.submit(prepare_source, str(root), source, profile.values, str(output)))
+                futures.append(
+                    pool.submit(prepare_source, str(root), source, profile.values, str(output))
+                )
         for future in as_completed(futures):
             capture, shard, counts = future.result()
             results[capture] = (shard, counts)
-    if reference(root, manifest_path) != manifest_ref or reference(root, profile_path) != profile_ref:
+    if (
+        reference(root, manifest_path) != manifest_ref
+        or reference(root, profile_path) != profile_ref
+    ):
         raise ValueError("Manifest or profile changed during preparation")
-    value = {"schema_version": "ids.preparation.v1", "execution": "manual", "status": "complete",
-             "manifest": manifest_ref, "profile": profile_ref,
-             "cleaning_policy": {
-                 "version": "edgeiiot.manual-cleaning.v1",
-                 "tool": reference(root, tool_snapshot),
-                 "invocation": "Explicit manual invocation; exact arguments recorded in invocation.json",
-                 "numeric": "Edge declared boolean/hex equivalences; finite decimal output; profile integer/minimum/maximum domains; invalid values become empty",
-                 "categorical": "Trim whitespace and apply declared Edge zero equivalences; preserve other nonempty text",
-                 "missing": "Empty cells; invalid_cells counts invalid or unavailable retained measurements across all input rows",
-                 "zeros": "Preserve legitimate zero values",
-                 "excluded_fields": profile.values["excluded_fields"],
-                 "row_exclusion": "Only no_usable_retained_predictor; malformed CSV structure or labels abort preparation",
-                 "duplicates": "Retain duplicates for later global group-preserving splitting",
-                 "failure_descriptions": {
-                     "unavailable": "Measurement is empty; store it as missing.",
-                     "nonfinite": "Numeric measurement is NaN, infinite, or outside finite float range; store it as missing.",
-                     "malformed_numeric": "Measurement cannot be parsed under the declared numeric rules; store it as missing.",
-                     "invalid_integer": "Measurement has a fractional value where an integer is required; store it as missing.",
-                     "outside_domain": "Measurement exceeds the profile's allowed range; store it as missing.",
-                     "no_usable_retained_predictor": "All retained predictors are missing; exclude the row."},
-                 "review": "Per-source review JSON records first/last retained, record 1000 when present, first observed cleaning decisions and preserved zero; reread original and prepared files to compare samples"},
-             "shards": [results[s["capture_id"]][0] for s in manifest["sources"]],
-             "counts": {s["capture_id"]: results[s["capture_id"]][1] for s in manifest["sources"]}}
+    value = {
+        "schema_version": "ids.preparation.v1",
+        "execution": "manual",
+        "status": "complete",
+        "manifest": manifest_ref,
+        "profile": profile_ref,
+        "cleaning_policy": {
+            "version": "edgeiiot.manual-cleaning.v1",
+            "tool": reference(root, tool_snapshot),
+            "invocation": "Explicit manual invocation; exact arguments recorded in invocation.json",
+            "numeric": "Edge declared boolean/hex equivalences; finite decimal output; profile integer/minimum/maximum domains; invalid values become empty",
+            "categorical": "Trim whitespace and apply declared Edge zero equivalences; preserve other nonempty text",
+            "missing": "Empty cells; invalid_cells counts invalid or unavailable retained measurements across all input rows",
+            "zeros": "Preserve legitimate zero values",
+            "excluded_fields": profile.values["excluded_fields"],
+            "row_exclusion": "Only no_usable_retained_predictor; malformed CSV structure or labels abort preparation",
+            "duplicates": "Retain duplicates for later global group-preserving splitting",
+            "failure_descriptions": {
+                "unavailable": "Measurement is empty; store it as missing.",
+                "nonfinite": "Numeric measurement is NaN, infinite, or outside finite float range; store it as missing.",
+                "malformed_numeric": "Measurement cannot be parsed under the declared numeric rules; store it as missing.",
+                "invalid_integer": "Measurement has a fractional value where an integer is required; store it as missing.",
+                "outside_domain": "Measurement exceeds the profile's allowed range; store it as missing.",
+                "no_usable_retained_predictor": "All retained predictors are missing; exclude the row.",
+            },
+            "review": "Per-source review JSON records first/last retained, record 1000 when present, first observed cleaning decisions and preserved zero; reread original and prepared files to compare samples",
+        },
+        "shards": [results[s["capture_id"]][0] for s in manifest["sources"]],
+        "counts": {s["capture_id"]: results[s["capture_id"]][1] for s in manifest["sources"]},
+    }
     if reuse_path:
         reused.sort()
-        write(output / "reuse-verification.json", {"status": "PASS", "captures": reused,
-              "preparation": reference(root, reuse_path), "method": "full source-to-shard streaming comparison"})
+        write(
+            output / "reuse-verification.json",
+            {
+                "status": "PASS",
+                "captures": reused,
+                "preparation": reference(root, reuse_path),
+                "method": "full source-to-shard streaming comparison",
+            },
+        )
         value["schema_version"] = "ids.preparation.v1.1"
-        value["reuse"] = {"preparation": reference(root, reuse_path), "captures": reused,
-                          "verification": reference(root, output / "reuse-verification.json")}
-    Draft202012Validator(read(root / "src/edgefl/schemas/ids_preparation.schema.json")).validate(value)
+        value["reuse"] = {
+            "preparation": reference(root, reuse_path),
+            "captures": reused,
+            "verification": reference(root, output / "reuse-verification.json"),
+        }
+    Draft202012Validator(read(root / "src/edgefl/schemas/ids_preparation.schema.json")).validate(
+        value
+    )
     write(output / "preparation.json", value)
-    print(json.dumps({"status": "complete", "sources": len(results),
-                      "input": sum(c[1]["input"] for c in results.values()),
-                      "retained": sum(c[1]["retained"] for c in results.values())}), flush=True)
+    print(
+        json.dumps(
+            {
+                "status": "complete",
+                "sources": len(results),
+                "input": sum(c[1]["input"] for c in results.values()),
+                "retained": sum(c[1]["retained"] for c in results.values()),
+            }
+        ),
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

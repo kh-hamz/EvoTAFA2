@@ -181,18 +181,28 @@ def validate_manifest(root, path, profile):
         checked(root, source)
         if "derivation" in source:
             receipt = read(checked(root, source["derivation"]))
-            recovery_schema = json.loads(files("edgefl").joinpath("schemas/ids_csv_recovery.schema.json").read_text())
+            recovery_schema = json.loads(
+                files("edgefl").joinpath("schemas/ids_csv_recovery.schema.json").read_text()
+            )
             errors = list(Draft202012Validator(recovery_schema).iter_errors(receipt))
             if errors:
-                raise ValueError(f"Recovery receipt schema error: {errors[0].message}; entry={source!r}")
-            if (receipt.get("schema_version") != "ids.csv-recovery.v1"
-                    or receipt.get("status") != "complete"
-                    or receipt.get("output") != {k: source[k] for k in ("path", "sha256")}
-                    or receipt.get("capture_id") != source["capture_id"]
-                    or receipt.get("expected_label") != source["expected_label"]):
+                raise ValueError(
+                    f"Recovery receipt schema error: {errors[0].message}; entry={source!r}"
+                )
+            if (
+                receipt.get("schema_version") != "ids.csv-recovery.v1"
+                or receipt.get("status") != "complete"
+                or receipt.get("output") != {k: source[k] for k in ("path", "sha256")}
+                or receipt.get("capture_id") != source["capture_id"]
+                or receipt.get("expected_label") != source["expected_label"]
+            ):
                 raise ValueError(f"Invalid recovery lineage: entry={source!r}")
-            for dependency in [*receipt["inputs"].values(), receipt["evidence"],
-                               receipt["verification"], *receipt["code"]]:
+            for dependency in [
+                *receipt["inputs"].values(),
+                receipt["evidence"],
+                receipt["verification"],
+                *receipt["code"],
+            ]:
                 checked(root, dependency)
             if "preferences" in receipt:
                 checked(root, receipt["preferences"])
@@ -321,7 +331,10 @@ def load_preparation(root, path):
         "shards",
         "counts",
     }
-    if set(value) - {"reuse"} != required or value["schema_version"] not in ("ids.preparation.v1", "ids.preparation.v1.1"):
+    if set(value) - {"reuse"} != required or value["schema_version"] not in (
+        "ids.preparation.v1",
+        "ids.preparation.v1.1",
+    ):
         raise ValueError("Invalid manual preparation completion")
     if value["execution"] != "manual" or value["status"] != "complete":
         raise ValueError("Manual CSV preparation is pending")
@@ -334,7 +347,10 @@ def load_preparation(root, path):
     if "reuse" in value:
         checked(root, value["reuse"]["preparation"])
         verification = read(checked(root, value["reuse"]["verification"]))
-        if verification.get("status") != "PASS" or verification.get("captures") != value["reuse"]["captures"]:
+        if (
+            verification.get("status") != "PASS"
+            or verification.get("captures") != value["reuse"]["captures"]
+        ):
             raise ValueError("Reuse verification differs from completion record")
     profile = DatasetProfile.load(checked(root, value["profile"]))
     if set(value["cleaning_policy"]["excluded_fields"]) != set(profile.values["excluded_fields"]):
