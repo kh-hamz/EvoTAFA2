@@ -135,6 +135,8 @@ def implementation_hash(stage: str | None = None) -> str:
 def load_completion(
     root: Path, path: Path, stage: str, config_hash: str, seen=None, context=None
 ) -> dict:
+    root = root.resolve()
+    path = path.resolve()
     resolved = workspace_path(root, path.relative_to(root).as_posix())
     seen = set() if seen is None else seen
     if resolved in seen:

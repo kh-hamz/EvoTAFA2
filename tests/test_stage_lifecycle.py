@@ -15,7 +15,7 @@ class LifecycleTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
+        self.root = Path(temporary.name).resolve()
         self.gate = self.root / "gate.json"
         write_json(self.gate, {"kind": "writer_lifecycle_fixture_not_training_evidence"})
 

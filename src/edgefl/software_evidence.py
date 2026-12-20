@@ -18,6 +18,9 @@ PHASES = ("d", "e", "f", "g")
 DOMAINS = dict(zip(PHASES, ("learning", "trust", "optimization", "experiments")))
 CUDA_TESTS = frozenset(
     (
+        "test_ids_stage4.Stage4.test_cuda_training_reload",
+        "test_ids_training_equivalence.DiagnosticEquivalence.test_cuda_trajectory_is_identical",
+        "test_ids_training_equivalence.DiagnosticEquivalence.test_fused_adam_retains_float32_update_accuracy",
         "test_phase_d_pipeline.PipelineTests.test_cuda_execution_and_resume",
         "test_phase_e_pipeline.TaskAndDeviceTests.test_cuda_phase_e_exact_resume",
         "test_phase_f_pipeline.PipelineTests.test_cuda_engine_boundary_resume_with_evolution_session",

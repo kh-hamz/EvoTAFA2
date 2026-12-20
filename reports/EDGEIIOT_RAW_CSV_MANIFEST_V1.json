@@ -1,0 +1,163 @@
+{
+  "schema_version": "1.0",
+  "dataset_version": "edgeiiot-raw-csv-v1",
+  "label_aliases": {
+    "OS_Fingerprinting": "Fingerprinting"
+  },
+  "sources": [
+    {
+      "path": "archive/Edge-IIoTset dataset/Attack traffic/Backdoor_attack.csv",
+      "sha256": "a3da7bfd919c5f238e5c721cbd0e24a0b2b717d7f231c87c3bc9bc083582295b",
+      "capture_id": "Backdoor_attack",
+      "expected_label": "Backdoor"
+    },
+    {
+      "path": "archive/Edge-IIoTset dataset/Attack traffic/DDoS_HTTP_Flood_attack.csv",
+      "sha256": "526ef4221d74c046d35db948e7aa534f2660270321510726f312409d6036ca33",
+      "capture_id": "DDoS_HTTP_Flood_attack",
+      "expected_label": "DDoS_HTTP"
+    },
+    {
+      "path": "archive/Edge-IIoTset dataset/Attack traffic/DDoS_ICMP_Flood_attack.csv",
+      "sha256": "bd3a180a18e331976b1e320aa0def408fa9adeff002035758cd2d3e36f25d325",
+      "capture_id": "DDoS_ICMP_Flood_attack",
+      "expected_label": "DDoS_ICMP"
+    },
+    {
+      "path": "archive/Edge-IIoTset dataset/Attack traffic/DDoS_TCP_SYN_Flood_attack.csv",
+      "sha256": "623e8a331af6412b002a6ee18df1fb914d026de4906bdebdc3d29890487283e1",
+      "capture_id": "DDoS_TCP_SYN_Flood_attack",
+      "expected_label": "DDoS_TCP"
+    },
+    {
+      "path": "archive/Edge-IIoTset dataset/Attack traffic/DDoS_UDP_Flood_attack.csv",
+      "sha256": "62dcd279cd2068d2f7055028fd823dfec526bd6167a5b6180eca460e1b5c9333",
+      "capture_id": "DDoS_UDP_Flood_attack",
+      "expected_label": "DDoS_UDP"
+    },
+    {
+      "path": "archive/Edge-IIoTset dataset/Normal traffic/Distance/Distance.csv",
+      "sha256": "067fcf364a6c4e35a6aa436e6263466ef4c8f3f84c423d0aadf932f65d6e1ee5",
+      "capture_id": "Distance",
+      "expected_label": "Normal"
+    },
+    {
+      "path": "archive/Edge-IIoTset dataset/Normal traffic/Flame_Sensor/Flame_Sensor.csv",
+      "sha256": "e0f6812bd54e564d18e6f87d8d0566f86bde384f822d3252d7535f4239160528",
+      "capture_id": "Flame_Sensor",
+      "expected_label": "Normal"
+    },
+    {
+      "path": "archive/Edge-IIoTset dataset/Normal traffic/Heart_Rate/Heart_Rate.csv",
+      "sha256": "f5104511c7b67988ec67fc2f8262913b4ad6d4285db047500a04307491f4b9d5",
+      "capture_id": "Heart_Rate",
+      "expected_label": "Normal"
+    },
+    {
+      "path": "archive/Edge-IIoTset dataset/Normal traffic/IR_Receiver/IR_Receiver.csv",
+      "sha256": "40325a578b4edc4714eef585095a1f92e1cc076e510ad93edc3507dea8e4eef7",
+      "capture_id": "IR_Receiver",
+      "expected_label": "Normal"
+    },
+    {
+      "path": "archive/Edge-IIoTset dataset/Attack traffic/MITM_attack.csv",
+      "sha256": "c4fd9f0d33c1bcbf37a0c4e0cc378157d6af650300e657340ae3d86b40cfd498",
+      "capture_id": "MITM_attack",
+      "expected_label": "MITM"
+    },
+    {
+      "path": "archive/Edge-IIoTset dataset/Normal traffic/Modbus/Modbus.csv",
+      "sha256": "6ae11be7ebd506429f43a0ebb7aa38e836ffea39165fc0247e2a6c96c019c37a",
+      "capture_id": "Modbus",
+      "expected_label": "Normal"
+    },
+    {
+      "path": "archive/Edge-IIoTset dataset/Attack traffic/OS_Fingerprinting_attack.csv",
+      "sha256": "b2dc428e1b5159ccbfff0e252b5fb096cd5c67fecca169f348a8d30342088613",
+      "capture_id": "OS_Fingerprinting_attack",
+      "expected_label": "Fingerprinting"
+    },
+    {
+      "path": "archive/Edge-IIoTset dataset/Attack traffic/Password_attack.csv",
+      "sha256": "e8458c89e71706226ecd9d3730e3b0db5ae2d5f3fb87655fccf1d6e5f1730eba",
+      "capture_id": "Password_attack",
+      "expected_label": "Password"
+    },
+    {
+      "path": "archive/Edge-IIoTset dataset/Attack traffic/Port_Scanning_attack.csv",
+      "sha256": "26f7f094254daa23e85ec7df1b7ad9352cf208d9ee9b55d7d7928d3415c793ad",
+      "capture_id": "Port_Scanning_attack",
+      "expected_label": "Port_Scanning"
+    },
+    {
+      "path": "archive/Edge-IIoTset dataset/Attack traffic/Ransomware_attack.csv",
+      "sha256": "60fa5257c73f0eef6736a56953c7afe6a99e08942a32c3b9716a64abd2be0c7a",
+      "capture_id": "Ransomware_attack",
+      "expected_label": "Ransomware"
+    },
+    {
+      "path": "archive/Edge-IIoTset dataset/Attack traffic/SQL_injection_attack.csv",
+      "sha256": "59d62ccfab6b708ce1c437a33b4c285e20e614e612edcd86260d4e5c2461c63d",
+      "capture_id": "SQL_injection_attack",
+      "expected_label": "SQL_injection"
+    },
+    {
+      "path": "archive/Edge-IIoTset dataset/Normal traffic/Soil_Moisture/Soil_Moisture.csv",
+      "sha256": "d3bf5662fd28b515e29c2b1b296b3b79ffc415836cb5a5da1666e164c099c440",
+      "capture_id": "Soil_Moisture",
+      "expected_label": "Normal"
+    },
+    {
+      "path": "archive/Edge-IIoTset dataset/Normal traffic/Sound_Sensor/Sound_Sensor.csv",
+      "sha256": "1ac318ea539be09ac0ae4c9ae6d7e0e2d0013633131354c37d4f76663c3dc52b",
+      "capture_id": "Sound_Sensor",
+      "expected_label": "Normal"
+    },
+    {
+      "path": "archive/Edge-IIoTset dataset/Normal traffic/Temperature_and_Humidity/Temperature_and_Humidity.csv",
+      "sha256": "2b48ddce8f1d60dbd0d189568c614ee04d4bc57b65f1c9089ea731b1a02a0c21",
+      "capture_id": "Temperature_and_Humidity",
+      "expected_label": "Normal"
+    },
+    {
+      "path": "archive/Edge-IIoTset dataset/Attack traffic/Uploading_attack.csv",
+      "sha256": "f65ae75444183004a47fcda9e197daa42b38e485ea58ebc28464e21f830197e3",
+      "capture_id": "Uploading_attack",
+      "expected_label": "Uploading"
+    },
+    {
+      "path": "archive/Edge-IIoTset dataset/Normal traffic/Water_Level/Water_Level.csv",
+      "sha256": "19153cba2da0c69e2fd4f682a9e872af787fd04af5d7806cebb2ec01a6d83025",
+      "capture_id": "Water_Level",
+      "expected_label": "Normal"
+    },
+    {
+      "path": "archive/Edge-IIoTset dataset/Attack traffic/XSS_attack.csv",
+      "sha256": "acce72d7e9f8d373d4be61d67576c10c55b3eb59063f4a9a1a63715ab85ebf48",
+      "capture_id": "XSS_attack",
+      "expected_label": "XSS"
+    },
+    {
+      "path": "archive/Edge-IIoTset dataset/Normal traffic/phValue/phValue.csv",
+      "sha256": "7cd2d143bd079f2a6744bf22b1930c81ab034cf85ea4f8e3a815114d8b7fe07b",
+      "capture_id": "phValue",
+      "expected_label": "Normal"
+    }
+  ],
+  "exclusions": [
+    {
+      "path": "archive/Edge-IIoTset dataset/Attack traffic/Vulnerability_scanner_attack.csv",
+      "sha256": "5b8d9bca352875d9b8c76d517ecb33808c45d6a1259f718e21bd1c4d6fea7d59",
+      "capture_id": "Vulnerability_scanner_attack",
+      "expected_label": "Vulnerability_scanner",
+      "reason": "Publisher PCAP reproduces structural read failure",
+      "evidence": "reports/EDGEIIOT_SCANNER_PUBLISHER_REDOWNLOAD_CHECK_2026-12-02.md"
+    }
+  ],
+  "eligibility_audit": "reports/EDGEIIOT_RAW_CSV_ROW_ELIGIBILITY_2026-12-05.md",
+  "preparation": {
+    "stage": "standalone_csv_preparation",
+    "execution": "manual",
+    "status": "planned"
+  }
+}

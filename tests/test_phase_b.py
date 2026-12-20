@@ -46,7 +46,7 @@ class ReaderTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
 
     def test_quoted_delimiters_and_multiline_are_logical_records(self):
         path = self.root / "sample.csv"
@@ -188,7 +188,7 @@ class PipelineTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         (self.root / "configs").mkdir()
         (self.root / "docs").mkdir()
         (self.root / "docs/research_protocol.md").write_text("Fixture protocol")
@@ -568,7 +568,7 @@ class SourceReuseTests(unittest.TestCase):
 
         def racing(path):
             digest = actual(path)
-            if path == target:
+            if path.samefile(target):
                 path.write_bytes(path.read_bytes() + b"changed-during-hash")
             return digest
 
@@ -577,6 +577,7 @@ class SourceReuseTests(unittest.TestCase):
             self.assertRaisesRegex(ValueError, "Registered source changed"),
         ):
             inventory.verify_sources(self.f.root, registry)
+        self.assertTrue(target.read_bytes().endswith(b"changed-during-hash"))
 
 
 if __name__ == "__main__":

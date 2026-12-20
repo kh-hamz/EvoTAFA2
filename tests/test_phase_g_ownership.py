@@ -172,12 +172,13 @@ class OwnershipTests(unittest.TestCase):
             process = psutil.Process(launcher["pid"])
             process.kill()
             process.wait(timeout=15)
-        # Some Windows launchers terminate their child on death. If the actual
-        # interpreter survives, its independent identity must still block.
-        if alive(worker):
-            with self.assertRaisesRegex(ValueError, "still active"):
-                with scheduler_lock(self.path, recover=True):
-                    self.fail("surviving worker admitted duplicate scheduler")
+        # Windows can finish terminating the worker during lock acquisition.
+        # Check for overlap while the replacement scheduler actually owns the lock.
+        try:
+            with scheduler_lock(self.path, recover=True):
+                self.assertFalse(alive(worker), "surviving worker admitted duplicate scheduler")
+        except ValueError as exc:
+            self.assertRegex(str(exc), "still active")
         cleanup()
         with scheduler_lock(self.path, recover=True):
             self.assertTrue(self.path.exists())

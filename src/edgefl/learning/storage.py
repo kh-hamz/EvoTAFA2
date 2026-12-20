@@ -16,8 +16,9 @@ from edgefl.stage_lifecycle import finish_once, initialize
 
 
 def reference(root, path):
+    root = root.resolve()
     path = path.resolve()
-    if not path.is_relative_to(root.resolve()) or not path.is_file():
+    if not path.is_relative_to(root) or not path.is_file():
         raise ValueError("Artifact outside workspace or missing")
     return {"path": path.relative_to(root).as_posix(), "sha256": sha256(path)}
 

@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def numerical(owner, device="cpu", classes=2):
     temporary = tempfile.TemporaryDirectory()
     owner(temporary.cleanup)
-    root = Path(temporary.name)
+    root = Path(temporary.name).resolve()
     torch.set_num_threads(1)
     comp = Compatibility("a" * 64, "b" * 64, "c" * 64, "mlp-float32-v1", 2, classes)
     parent = {k: torch.zeros_like(v) for k, v in build(2, classes).state_dict().items()}

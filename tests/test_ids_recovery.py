@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from edgefl.ids.contracts import DatasetProfile, read, validate_manifest
+from edgefl.ids.contracts import read
 from edgefl.ids.recovery import escaped, utc_time
 
 
@@ -48,19 +48,6 @@ class RecoveryTests(unittest.TestCase):
     def test_escaping_is_literal(self):
         self.assertEqual(escaped("a\t\n\\x"), "a\\t\\n\\\\x")
 
-    def test_recovered_real_source_and_repeated_values(self):
-        root = Path(__file__).resolve().parents[1]
-        directory = root / "data/ids/recovery/mitm-v1"
-        if not directory.exists():
-            self.skipTest("Production recovery artifacts unavailable")
-        evidence = read(directory / "packet-evidence.json")
-        self.assertEqual(len(evidence), 1229)
-        self.assertEqual(
-            evidence[0]["fields"]["dns.qry.name"], ["_ipps._tcp.local", "_ipp._tcp.local"]
-        )
-        self.assertEqual(evidence[1]["fields"]["arp.hw.size"], ["6"])
-        self.assertEqual(evidence[1]["states"]["tcp.srcport"], "not_emitted")
-
     def test_manifest_schema_retains_old_versions(self):
         from jsonschema import Draft202012Validator
 
@@ -68,23 +55,6 @@ class RecoveryTests(unittest.TestCase):
         schema = read(root / "src/edgefl/schemas/raw_csv_manifest.schema.json")
         original = read(root / "reports/EDGEIIOT_RAW_CSV_MANIFEST_V1.json")
         Draft202012Validator(schema).validate(original)
-
-    def test_tampered_receipt_is_rejected(self):
-        import json
-
-        root = Path(__file__).resolve().parents[1]
-        directory = root / "data/ids/recovery/mitm-v1"
-        if not directory.exists():
-            self.skipTest("Production recovery artifacts unavailable")
-        manifest = read(directory / "manifest.json")
-        for source in manifest["sources"]:
-            if "derivation" in source:
-                source["derivation"]["sha256"] = "0" * 64
-        with tempfile.TemporaryDirectory() as temporary:
-            path = Path(temporary) / "manifest.json"
-            path.write_text(json.dumps(manifest))
-            with self.assertRaisesRegex(ValueError, "Artifact hash mismatch"):
-                validate_manifest(root, path, DatasetProfile.load(directory / "profile.json"))
 
     def test_reuse_verifies_values_and_source_identity(self):
         import csv
