@@ -20,13 +20,26 @@ def decode(executable, capture, fields, configuration, json_output=True):
     if json_output:
         command += ["-T", "json", "--no-duplicate-keys"]
     else:
-        command += ["-T", "fields", "-E", "header=y", "-E", "separator=/t",
-                    "-E", "quote=d", "-E", "escape=y", "-E", "occurrence=f"]
+        command += [
+            "-T",
+            "fields",
+            "-E",
+            "header=y",
+            "-E",
+            "separator=/t",
+            "-E",
+            "quote=d",
+            "-E",
+            "escape=y",
+            "-E",
+            "occurrence=f",
+        ]
     for field in fields:
         command += ["-e", field]
     environment = dict(os.environ, WIRESHARK_CONFIG_DIR=str(configuration))
-    result = subprocess.run(command, capture_output=True, check=True, encoding="utf-8",
-                            env=environment, timeout=180)
+    result = subprocess.run(
+        command, capture_output=True, check=True, encoding="utf-8", env=environment, timeout=180
+    )
     if json_output:
         return [packet["_source"]["layers"] for packet in json.loads(result.stdout)], command
     return list(csv.DictReader(result.stdout.splitlines(), delimiter="\t")), command
@@ -44,25 +57,39 @@ def utc_time(epoch):
 
 
 def escaped(value):
-    replacements = {"\\": "\\\\", "\t": "\\t", "\n": "\\n", "\r": "\\r",
-                    "\b": "\\b", "\f": "\\f", "\v": "\\v"}
+    replacements = {
+        "\\": "\\\\",
+        "\t": "\\t",
+        "\n": "\\n",
+        "\r": "\\r",
+        "\b": "\\b",
+        "\f": "\\f",
+        "\v": "\\v",
+    }
     return "".join(replacements.get(char, char) for char in value)
 
 
-def recover(root, manifest_path, profile_path, capture_id, capture, executable, output,
-            audit_path=None):
+def recover(
+    root, manifest_path, profile_path, capture_id, capture, executable, output, audit_path=None
+):
     profile = DatasetProfile.load(profile_path)
     manifest = validate_manifest(root, manifest_path, profile)
     source = next((s for s in manifest["sources"] if s["capture_id"] == capture_id), None)
     if source is None:
         raise ValueError(f"Capture not present in source manifest: {capture_id}")
     original = checked(root, source)
-    inputs = {"csv": reference(root, original), "pcap": reference(root, capture),
-              "manifest": reference(root, manifest_path), "profile": reference(root, profile_path)}
+    inputs = {
+        "csv": reference(root, original),
+        "pcap": reference(root, capture),
+        "manifest": reference(root, manifest_path),
+        "profile": reference(root, profile_path),
+    }
     if audit_path is not None:
         audit = json.loads(audit_path.read_text(encoding="utf-8-sig"))
-        if (audit.get("source_sha256") != inputs["csv"]["sha256"]
-                or audit.get("capture_sha256") != inputs["pcap"]["sha256"]):
+        if (
+            audit.get("source_sha256") != inputs["csv"]["sha256"]
+            or audit.get("capture_sha256") != inputs["pcap"]["sha256"]
+        ):
             raise ValueError("CSV/PCAP hashes disagree with the established recovery audit")
     with original.open(encoding="utf-8-sig", newline="") as stream:
         reader = csv.reader(stream, strict=True)
@@ -72,14 +99,25 @@ def recover(root, manifest_path, profile_path, capture_id, capture, executable, 
     label_index = header.index(profile.values["label_field"])
     binary_index = header.index(profile.values["binary_label_field"])
     binary = "0" if source["expected_label"] == profile.values["benign_label"] else "1"
-    if not originals or any(len(row) != len(header)
-                            or row[label_index] != source["expected_label"]
-                            or row[binary_index] != binary for row in originals):
+    if not originals or any(
+        len(row) != len(header)
+        or row[label_index] != source["expected_label"]
+        or row[binary_index] != binary
+        for row in originals
+    ):
         raise ValueError("Recovery requires consistent source width and homogeneous labels")
-    available = subprocess.run([str(executable), "-G", "fields"], capture_output=True,
-                               check=True, encoding="utf-8", timeout=60).stdout
-    supported = {line.split("\t")[2] for line in available.splitlines()
-                 if line.startswith("F\t") and len(line.split("\t")) > 2}
+    available = subprocess.run(
+        [str(executable), "-G", "fields"],
+        capture_output=True,
+        check=True,
+        encoding="utf-8",
+        timeout=60,
+    ).stdout
+    supported = {
+        line.split("\t")[2]
+        for line in available.splitlines()
+        if line.startswith("F\t") and len(line.split("\t")) > 2
+    }
     fields = ["frame.number", "frame.time_epoch", *header[:-2]]
     unavailable = set(fields) - supported
     if unavailable:
@@ -94,17 +132,24 @@ def recover(root, manifest_path, profile_path, capture_id, capture, executable, 
             audit_snapshot.write_bytes(audit_path.read_bytes())
             inputs["audit"] = reference(root, audit_snapshot)
         preferences = subprocess.run(
-            [str(executable), "-G", "currentprefs"], capture_output=True, check=True,
-            encoding="utf-8", timeout=60,
+            [str(executable), "-G", "currentprefs"],
+            capture_output=True,
+            check=True,
+            encoding="utf-8",
+            timeout=60,
             env=dict(os.environ, WIRESHARK_CONFIG_DIR=str(configuration)),
         ).stdout
         (output / "preferences.txt").write_text(preferences, encoding="utf-8")
         stage = "decoding"
         packets, command = decode(executable, capture, fields, configuration)
         stage = "verification"
-        independent, verification_command = decode(executable, capture, fields, configuration, False)
+        independent, verification_command = decode(
+            executable, capture, fields, configuration, False
+        )
         if len(packets) != len(originals) or len(independent) != len(packets):
-            raise ValueError(f"Recovery count mismatch: csv={len(originals)}, packets={len(packets)}, independent={len(independent)}")
+            raise ValueError(
+                f"Recovery count mismatch: csv={len(originals)}, packets={len(packets)}, independent={len(independent)}"
+            )
         import importlib.util
 
         from edgefl.data.schema import canonical
@@ -116,12 +161,16 @@ def recover(root, manifest_path, profile_path, capture_id, capture, executable, 
         filled, repeated, invalid = Counter(), Counter(), Counter()
         evidence, rows = [], []
         for number, (packet, verifier) in enumerate(zip(packets, independent), 1):
-            if packet.get("frame.number") != [str(number)] or verifier["frame.number"] != str(number):
+            if packet.get("frame.number") != [str(number)] or verifier["frame.number"] != str(
+                number
+            ):
                 raise ValueError(f"Noncontiguous recovered frame {number}")
             for field in fields:
                 actual = packet.get(field, [""])[0]
                 if escaped(actual) != verifier[field]:
-                    raise ValueError(f"Independent extraction mismatch: frame={number}, field={field}")
+                    raise ValueError(
+                        f"Independent extraction mismatch: frame={number}, field={field}"
+                    )
             values, states = {}, {}
             for field in header[:-2]:
                 occurrences = packet.get(field, [])
@@ -142,9 +191,15 @@ def recover(root, manifest_path, profile_path, capture_id, capture, executable, 
             values[profile.values["label_field"]] = source["expected_label"]
             values[profile.values["binary_label_field"]] = binary
             rows.append([values[field] for field in header])
-            evidence.append({"frame": number, "original_record_reference": number,
-                             "epoch": packet["frame.time_epoch"][0], "fields": packet,
-                             "states": states})
+            evidence.append(
+                {
+                    "frame": number,
+                    "original_record_reference": number,
+                    "epoch": packet["frame.time_epoch"][0],
+                    "fields": packet,
+                    "states": states,
+                }
+            )
         stage = "writing"
         destination = output / f"{capture_id}.repaired.csv"
         with destination.open("x", encoding="utf-8", newline="") as stream:
@@ -156,27 +211,48 @@ def recover(root, manifest_path, profile_path, capture_id, capture, executable, 
         if reread != [header, *rows]:
             raise ValueError("Repaired CSV round trip failed")
         write(output / "packet-evidence.json", evidence)
-        write(output / "verification.json", {"status": "PASS", "rows": len(rows),
-              "filled": filled, "repeated": repeated, "invalid": invalid})
+        write(
+            output / "verification.json",
+            {
+                "status": "PASS",
+                "rows": len(rows),
+                "filled": filled,
+                "repeated": repeated,
+                "invalid": invalid,
+            },
+        )
         snapshots = output / "code"
         snapshots.mkdir()
-        for name in ("src/edgefl/ids/recovery.py", "src/edgefl/data/schema.py", "scripts/prepare_ids_csv.py"):
+        for name in (
+            "src/edgefl/ids/recovery.py",
+            "src/edgefl/data/schema.py",
+            "scripts/prepare_ids_csv.py",
+        ):
             shutil.copyfile(root / name, snapshots / Path(name).name)
         for entry in inputs.values():
             checked(root, entry)
         stage = "publishing"
-        receipt = {"schema_version": "ids.csv-recovery.v1", "status": "complete",
-                   "capture_id": capture_id, "expected_label": source["expected_label"],
-                   "inputs": inputs, "output": reference(root, destination),
-                   "evidence": reference(root, output / "packet-evidence.json"),
-                   "verification": reference(root, output / "verification.json"),
-                   "preferences": reference(root, output / "preferences.txt"),
-                   "rows": len(rows), "selection": "first occurrence; all occurrences retained in evidence",
-                   "label_policy": "homogeneous published capture labels; ordinal references do not establish unique packet attack labels",
-                   "command": command, "verification_command": verification_command,
-                   "tshark_version": subprocess.run([str(executable), "-v"], capture_output=True, check=True, encoding="utf-8").stdout,
-                   "executable_sha256": hashlib.sha256(executable.read_bytes()).hexdigest(),
-                   "code": [reference(root, p) for p in snapshots.iterdir()]}
+        receipt = {
+            "schema_version": "ids.csv-recovery.v1",
+            "status": "complete",
+            "capture_id": capture_id,
+            "expected_label": source["expected_label"],
+            "inputs": inputs,
+            "output": reference(root, destination),
+            "evidence": reference(root, output / "packet-evidence.json"),
+            "verification": reference(root, output / "verification.json"),
+            "preferences": reference(root, output / "preferences.txt"),
+            "rows": len(rows),
+            "selection": "first occurrence; all occurrences retained in evidence",
+            "label_policy": "homogeneous published capture labels; ordinal references do not establish unique packet attack labels",
+            "command": command,
+            "verification_command": verification_command,
+            "tshark_version": subprocess.run(
+                [str(executable), "-v"], capture_output=True, check=True, encoding="utf-8"
+            ).stdout,
+            "executable_sha256": hashlib.sha256(executable.read_bytes()).hexdigest(),
+            "code": [reference(root, p) for p in snapshots.iterdir()],
+        }
         write(output / "recovery.json", receipt)
         version = "edgeiiot-raw-csv-v2-mitm-repaired"
         updated = json.loads(json.dumps(profile.values))
@@ -192,7 +268,9 @@ def recover(root, manifest_path, profile_path, capture_id, capture, executable, 
                 entry["derivation"] = reference(root, output / "recovery.json")
         write(output / "profile.json", updated)
         write(output / "manifest.json", manifest)
-        validate_manifest(root, output / "manifest.json", DatasetProfile.load(output / "profile.json"))
+        validate_manifest(
+            root, output / "manifest.json", DatasetProfile.load(output / "profile.json")
+        )
         write(output / "progress.json", {"status": "COMPLETE", "rows": len(rows)})
         return receipt
     except BaseException as exc:
@@ -202,9 +280,16 @@ def recover(root, manifest_path, profile_path, capture_id, capture, executable, 
                 failed = json.loads(receipt_path.read_text())
                 failed["status"] = "failed"
                 write(receipt_path, failed, overwrite=True)
-            write(output / "progress.json", {"status": "FAILED", "phase": stage,
-                  "error_type": type(exc).__name__,
-                  "error": str(exc) or "Recovery interrupted before completion"}, overwrite=True)
+            write(
+                output / "progress.json",
+                {
+                    "status": "FAILED",
+                    "phase": stage,
+                    "error_type": type(exc).__name__,
+                    "error": str(exc) or "Recovery interrupted before completion",
+                },
+                overwrite=True,
+            )
         except OSError:
             pass
         raise

@@ -12,7 +12,7 @@ import torch
 from edgefl.ids.contracts import read
 from edgefl.ids.learning import ModelBundle, checkpoint_score, train, training_config
 from edgefl.ids.preparation import write
-from tests.test_ids import StandaloneIDS as Fixture
+from tests import test_ids
 
 
 class Stage4(unittest.TestCase):
@@ -119,7 +119,7 @@ class Stage4(unittest.TestCase):
         self.assertIn("progress_write_warning", read(output / "progress.json"))
 
     def setUp(self):
-        fixture = Fixture()
+        fixture = test_ids.StandaloneIDS()
         fixture.setUp()
         self.addCleanup(fixture.doCleanups)
         self.fixture = fixture

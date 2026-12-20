@@ -22,7 +22,9 @@ class NumericalBoundaries(unittest.TestCase):
                 tensor = torch.tensor([[0, value]])
                 with self.assertRaisesRegex(ValueError, "Nonfinite model scores during prediction"):
                     checked_scores(tensor, "prediction")
-                with self.assertRaisesRegex(ValueError, "Nonfinite probabilities during prediction"):
+                with self.assertRaisesRegex(
+                    ValueError, "Nonfinite probabilities during prediction"
+                ):
                     checked_probabilities(tensor, "prediction")
 
     def test_valid_outputs_preserve_values(self):

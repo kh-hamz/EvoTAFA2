@@ -31,7 +31,7 @@ def git(root, *arguments):
 def smoke(root):
     # -I on the child interpreter excludes PYTHONPATH, the current directory and
     # user site-packages. Only this exported source and tests are added here.
-    sys.path[:0] = [str(root / "src"), str(root / "tests")]
+    sys.path[:0] = [str(root), str(root / "src"), str(root / "tests")]
     from edgefl.cli import main
     from edgefl.client_data.config import load as load_c
     from edgefl.config import load_config

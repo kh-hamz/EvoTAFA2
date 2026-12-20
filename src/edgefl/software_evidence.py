@@ -32,6 +32,20 @@ def modules(phase):
         raise ValueError("Unknown software evidence phase")
     result = []
     auxiliary = {
+        "test_ids": "d",
+        "test_ids_array_safety": "d",
+        "test_ids_csv_preparation": "d",
+        "test_ids_manifest": "d",
+        "test_ids_model_repairs": "d",
+        "test_ids_preprocessing": "d",
+        "test_ids_rare_features": "d",
+        "test_ids_recovery": "d",
+        "test_ids_safety": "d",
+        "test_ids_split": "d",
+        "test_ids_stage4": "d",
+        "test_ids_stage5": "d",
+        "test_ids_training_equivalence": "d",
+        "test_ids_weighted_preprocessing": "d",
         "test_stabilization": "c",
         "test_software_evidence": "d",
         "test_source_release": "a",
@@ -60,7 +74,7 @@ def _ids(suite):
 def inventory(phase, profile):
     if profile not in ("cpu", "cpu+cuda"):
         raise ValueError("Explicit cpu or cpu+cuda software profile required")
-    paths = [str(ROOT / "src"), str(ROOT / "tests")]
+    paths = [str(ROOT), str(ROOT / "src"), str(ROOT / "tests")]
     for path in reversed(paths):
         if path not in sys.path:
             sys.path.insert(0, path)

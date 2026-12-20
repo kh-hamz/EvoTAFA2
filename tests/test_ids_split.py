@@ -227,12 +227,22 @@ class GroupedSplits(unittest.TestCase):
         for i, label in enumerate(labels):
             path = self.root / f"source{i}.csv"
             path.write_text(f"signal,target\n{i},{label}\n")
-            sources.append({**reference(self.root, path), "capture_id": f"capture{i}",
-                            "expected_label": label})
+            sources.append(
+                {**reference(self.root, path), "capture_id": f"capture{i}", "expected_label": label}
+            )
         manifest["sources"] = sources
         manifest_path.write_text(json.dumps(manifest))
-        groups = [(5, 7, 3), (6, 7, 0), (0, 4, 8), (4, 8, 0), (7, 0, 4),
-                  (7, 4, 0), (0, 1, 7), (0, 0, 4), (3, 0, 0)]
+        groups = [
+            (5, 7, 3),
+            (6, 7, 0),
+            (0, 4, 8),
+            (4, 8, 0),
+            (7, 0, 4),
+            (7, 4, 0),
+            (0, 1, 7),
+            (0, 0, 4),
+            (3, 0, 0),
+        ]
         counts = dict.fromkeys(labels, 0)
         shard = self.root / "prepared.csv"
         with shard.open("w", newline="") as stream:
@@ -242,15 +252,27 @@ class GroupedSplits(unittest.TestCase):
                 for source, label, size in zip(sources, labels, group):
                     for _ in range(size):
                         counts[label] += 1
-                        out.writerow([source["sha256"], counts[label], source["capture_id"], label,
-                                      identity, "tcp"])
+                        out.writerow(
+                            [
+                                source["sha256"],
+                                counts[label],
+                                source["capture_id"],
+                                label,
+                                identity,
+                                "tcp",
+                            ]
+                        )
         preparation = read(self.prepared)
         preparation["profile"] = reference(self.root, profile_path)
         preparation["manifest"] = reference(self.root, manifest_path)
         preparation["shards"] = [reference(self.root, shard)]
         preparation["counts"] = {
-            source["capture_id"]: {"input": counts[label], "retained": counts[label],
-                                   "excluded": {}, "invalid_cells": {}}
+            source["capture_id"]: {
+                "input": counts[label],
+                "retained": counts[label],
+                "excluded": {},
+                "invalid_cells": {},
+            }
             for source, label in zip(sources, labels)
         }
         self.prepared.write_text(json.dumps(preparation))
@@ -265,7 +287,9 @@ class GroupedSplits(unittest.TestCase):
                 self.assertEqual(set(result["counts"][role]), {"Normal", "B", "C"})
             self.assertEqual(result["integrity"], {"unassigned_rows": 0, "crossing_groups": 0})
             with closing(sqlite3.connect(self.root / name / "membership.sqlite")) as db:
-                assignments.append(db.execute("SELECT oid,role FROM observations ORDER BY oid").fetchall())
+                assignments.append(
+                    db.execute("SELECT oid,role FROM observations ORDER BY oid").fetchall()
+                )
         self.assertEqual(assignments[0], assignments[1])
 
     def test_repair_budget_exhaustion_retains_diagnostic_without_split(self):
@@ -294,7 +318,9 @@ class GroupedSplits(unittest.TestCase):
             write(path, value, **kwargs)
 
         with patch("edgefl.ids.preparation.write", side_effect=failing_progress):
-            with self.assertRaisesRegex(ValueError, "Insufficient independent predictor groups") as raised:
+            with self.assertRaisesRegex(
+                ValueError, "Insufficient independent predictor groups"
+            ) as raised:
                 split(self.root, self.prepared, self.root / "split", 11)
         self.assertIn("disk full", raised.exception.__notes__[0])
 

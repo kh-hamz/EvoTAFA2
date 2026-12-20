@@ -36,26 +36,55 @@ def run():
         header, records = next(reader), list(reader)
     fields_output = subprocess.run(
         ["C:/Program Files/Wireshark/tshark.exe", "-G", "fields"],
-        capture_output=True, check=True, text=True, encoding="utf-8",
+        capture_output=True,
+        check=True,
+        text=True,
+        encoding="utf-8",
     ).stdout
-    available = {line.split("\t")[2] for line in fields_output.splitlines()
-                 if line.startswith("F\t") and len(line.split("\t")) > 2}
+    available = {
+        line.split("\t")[2]
+        for line in fields_output.splitlines()
+        if line.startswith("F\t") and len(line.split("\t")) > 2
+    }
     fields = [field for field in header[:-2] if field in available]
-    command = ["C:/Program Files/Wireshark/tshark.exe", "-n", "-r", str(capture),
-               "-T", "fields", "-E", "header=y", "-E", "separator=/t",
-               "-E", "occurrence=a", "-E", "aggregator=,", "-E", "quote=n",
-               "-e", "frame.number", "-e", "frame.time_epoch"]
+    command = [
+        "C:/Program Files/Wireshark/tshark.exe",
+        "-n",
+        "-r",
+        str(capture),
+        "-T",
+        "fields",
+        "-E",
+        "header=y",
+        "-E",
+        "separator=/t",
+        "-E",
+        "occurrence=a",
+        "-E",
+        "aggregator=,",
+        "-E",
+        "quote=n",
+        "-e",
+        "frame.number",
+        "-e",
+        "frame.time_epoch",
+    ]
     for field in fields:
         command.extend(("-e", field))
-    decoded = subprocess.run(command, capture_output=True, check=True, text=True,
-                             encoding="utf-8").stdout
+    decoded = subprocess.run(
+        command, capture_output=True, check=True, text=True, encoding="utf-8"
+    ).stdout
     packets = list(csv.DictReader(decoded.splitlines(), delimiter="\t"))
-    output = {"schema_version": "ids.mitm-layout-audit.v1",
-              "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
-              "capture_sha256": hashlib.sha256(capture.read_bytes()).hexdigest(),
-              "header": header, "rows": len(records), "frames": len(packets),
-              "width_counts": dict(Counter(map(len, records))),
-              "unsupported_tshark_fields": [field for field in header[:-2] if field not in available]}
+    output = {
+        "schema_version": "ids.mitm-layout-audit.v1",
+        "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+        "capture_sha256": hashlib.sha256(capture.read_bytes()).hexdigest(),
+        "header": header,
+        "rows": len(records),
+        "frames": len(packets),
+        "width_counts": dict(Counter(map(len, records))),
+        "unsupported_tshark_fields": [field for field in header[:-2] if field not in available],
+    }
     with (folder / "OS_Fingerprinting_attack.csv").open(newline="", encoding="utf-8-sig") as stream:
         output["header_matches_fingerprinting"] = header == next(csv.reader(stream))
     output["label_counts"] = dict(Counter(row[-1] for row in records))
@@ -65,12 +94,19 @@ def run():
         Decimal(packet["frame.time_epoch"]).is_finite() for packet in packets
     )
     output["pcap_decoded_port_values"] = {
-        field: {"present_rows": sum(bool(packet.get(field)) for packet in packets),
-                "invalid_rows": sum(any(not Decimal(value).is_finite()
-                                        or Decimal(value) != Decimal(value).to_integral_value()
-                                        or not 0 <= Decimal(value) <= 65535
-                                        for value in packet.get(field, "").split(",") if value)
-                                    for packet in packets)}
+        field: {
+            "present_rows": sum(bool(packet.get(field)) for packet in packets),
+            "invalid_rows": sum(
+                any(
+                    not Decimal(value).is_finite()
+                    or Decimal(value) != Decimal(value).to_integral_value()
+                    or not 0 <= Decimal(value) <= 65535
+                    for value in packet.get(field, "").split(",")
+                    if value
+                )
+                for packet in packets
+            ),
+        }
         for field in ("tcp.srcport", "tcp.dstport", "udp.port")
     }
     invalid, affected, affected_without_time, numeric_examples = Counter(), set(), set(), {}
@@ -85,29 +121,40 @@ def run():
                 rules = profile["numeric_rules"][field]
                 try:
                     number = Decimal(value)
-                    bad = (not number.is_finite()
-                           or rules.get("integer", False) and number != number.to_integral_value()
-                           or number < rules.get("minimum", -float("inf"))
-                           or number > rules.get("maximum", float("inf")))
+                    bad = (
+                        not number.is_finite()
+                        or rules.get("integer", False)
+                        and number != number.to_integral_value()
+                        or number < rules.get("minimum", -float("inf"))
+                        or number > rules.get("maximum", float("inf"))
+                    )
                 except InvalidOperation:
                     bad = True
             if bad:
                 errors.append(field)
                 invalid[field] += 1
-                example = ({"record": record, "value_length": len(value),
-                            "kind": "hex packet payload under port header"}
-                           if field == "tcp.dstport" else {"record": record, "value": value})
+                example = (
+                    {
+                        "record": record,
+                        "value_length": len(value),
+                        "kind": "hex packet payload under port header",
+                    }
+                    if field == "tcp.dstport"
+                    else {"record": record, "value": value}
+                )
                 numeric_examples.setdefault(field, example)
                 affected.add(record)
                 if field != "frame.time":
                     affected_without_time.add(record)
         if errors:
             row_errors[str(record)] = errors
-    output.update(invalid_by_declared_field=dict(invalid),
-                  affected_rows=len(affected),
-                  affected_without_timestamp=len(affected_without_time),
-                  first_invalid_examples=numeric_examples,
-                  per_row_errors=row_errors)
+    output.update(
+        invalid_by_declared_field=dict(invalid),
+        affected_rows=len(affected),
+        affected_without_timestamp=len(affected_without_time),
+        first_invalid_examples=numeric_examples,
+        per_row_errors=row_errors,
+    )
     # Test the observed extraction mechanism, retaining separate subfield tokens.
     matched, prefix_matches, prefix_lengths, mismatch_examples = 0, 0, Counter(), []
     flattened_lengths = Counter()
@@ -142,35 +189,63 @@ def run():
             if value == exp and exp != "0":
                 mappings[(header[index], field)] += 1
         if not is_match and len(mismatch_examples) < 12:
-            differences = [{"column": index, "declared": header[index], "csv": a,
-                            "expected_flattened": b}
-                           for index, (a, b) in enumerate(zip(actual, padded)) if a != b]
-            mismatch_examples.append({"record": number, "frame": packet["frame.number"],
-                                      "differences": differences[:8]})
+            differences = [
+                {"column": index, "declared": header[index], "csv": a, "expected_flattened": b}
+                for index, (a, b) in enumerate(zip(actual, padded))
+                if a != b
+            ]
+            mismatch_examples.append(
+                {"record": number, "frame": packet["frame.number"], "differences": differences[:8]}
+            )
     output["candidate_flattening_model"] = {
         "rule": "Omit first five fields; expand repeated values on comma; truncate/pad to 61 predictor cells",
-        "exact_rows": matched, "prefix_rows": prefix_matches,
-        "nonzero_cells_compared": nonzero_checks, "nonzero_cells_agree": nonzero_agreements,
+        "exact_rows": matched,
+        "prefix_rows": prefix_matches,
+        "nonzero_cells_compared": nonzero_checks,
+        "nonzero_cells_agree": nonzero_agreements,
         "prefix_lengths": dict(prefix_lengths),
         "flattened_lengths_before_padding": dict(flattened_lengths),
         "nonzero_prefix_evidence_by_packet_field": dict(per_field_evidence),
-        "observed_nonzero_mappings": [{"declared": a, "packet_field": b, "cells": n}
-                                     for (a, b), n in mappings.most_common()],
-        "mismatch_examples": mismatch_examples}
+        "observed_nonzero_mappings": [
+            {"declared": a, "packet_field": b, "cells": n} for (a, b), n in mappings.most_common()
+        ],
+        "mismatch_examples": mismatch_examples,
+    }
     examples = []
     for number in (1, 2, 3, 30):
         packet = packets[number - 1]
-        examples.append({"record": number, "frame": packet["frame.number"],
-                         "csv_first_cell": records[number - 1][0],
-                         "packet_arp_hw_size": packet.get("arp.hw.size"),
-                         "arp_source_matches_second_csv_cell": normalized(packet.get("arp.src.proto_ipv4", "")) == normalized(records[number - 1][1]),
-                         "packet_dns_names": packet.get("dns.qry.name"),
-                         "csv_tcp_srcport": records[number - 1][header.index("tcp.srcport")]})
+        examples.append(
+            {
+                "record": number,
+                "frame": packet["frame.number"],
+                "csv_first_cell": records[number - 1][0],
+                "packet_arp_hw_size": packet.get("arp.hw.size"),
+                "arp_source_matches_second_csv_cell": normalized(
+                    packet.get("arp.src.proto_ipv4", "")
+                )
+                == normalized(records[number - 1][1]),
+                "packet_dns_names": packet.get("dns.qry.name"),
+                "csv_tcp_srcport": records[number - 1][header.index("tcp.srcport")],
+            }
+        )
     output["packet_examples"] = examples
     result = ROOT / "reports/generated/mitm_csv_layout_audit_2026-12-11.json"
     result.write_text(json.dumps(output, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({key: output[key] for key in ("rows", "frames", "width_counts",
-                      "invalid_by_declared_field", "affected_rows", "affected_without_timestamp")}))
+    print(
+        json.dumps(
+            {
+                key: output[key]
+                for key in (
+                    "rows",
+                    "frames",
+                    "width_counts",
+                    "invalid_by_declared_field",
+                    "affected_rows",
+                    "affected_without_timestamp",
+                )
+            }
+        )
+    )
     print(json.dumps(output["candidate_flattening_model"]))
 
 
