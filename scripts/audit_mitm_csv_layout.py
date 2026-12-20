@@ -11,7 +11,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from edgefl.data.schema import projected_time
 
 
 def normalized(value):
@@ -26,6 +25,8 @@ def normalized(value):
 
 
 def run():
+    from edgefl.data.schema import projected_time
+
     folder = ROOT / "archive/Edge-IIoTset dataset/Attack traffic"
     source = folder / "MITM_attack.csv"
     capture = folder / "MITM (ARP spoofing + DNS) Attack.pcap"
