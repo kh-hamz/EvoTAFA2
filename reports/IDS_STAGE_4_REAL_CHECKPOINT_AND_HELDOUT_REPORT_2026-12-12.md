@@ -4,15 +4,17 @@ Stage 4 completed on December 12, 2026. All 100 configured epochs finished. The 
 
 ## Deliverables
 
-| Artifact | Location |
+These files are local training outputs and are excluded from the source release. Paths are relative to the repository root.
+
+| Artifact | Local path |
 | --- | --- |
-| Selected checkpoint weights | [weights.pt](../runs/ids/stage4-mitm-v2-attempt-06/model/weights.pt) |
-| Model bundle and checked references | [bundle.json](../runs/ids/stage4-mitm-v2-attempt-06/model/bundle.json) |
-| Full epoch history | [history.json](../runs/ids/stage4-mitm-v2-attempt-06/model/history.json) |
-| Fresh-process checkpoint verification | [bundle-verification.json](../runs/ids/stage4-mitm-v2-attempt-06/model/bundle-verification.json) |
-| Held-out report and confusion matrix | [test-report.json](../runs/ids/stage4-mitm-v2-attempt-06/evaluation-streamed/test-report.json) |
-| Independent held-out report verification | [test-report-verification.json](../runs/ids/stage4-mitm-v2-attempt-06/evaluation-streamed/test-report-verification.json) |
-| Completed execution and child exit codes | [execution.json](../runs/ids/stage4-mitm-v2-attempt-06/execution.json) |
+| Selected checkpoint weights | `runs/ids/stage4-mitm-v2-attempt-06/model/weights.pt` |
+| Model bundle and checked references | `runs/ids/stage4-mitm-v2-attempt-06/model/bundle.json` |
+| Full epoch history | `runs/ids/stage4-mitm-v2-attempt-06/model/history.json` |
+| Fresh-process checkpoint verification | `runs/ids/stage4-mitm-v2-attempt-06/model/bundle-verification.json` |
+| Held-out report and confusion matrix | `runs/ids/stage4-mitm-v2-attempt-06/evaluation-streamed/test-report.json` |
+| Independent held-out report verification | `runs/ids/stage4-mitm-v2-attempt-06/evaluation-streamed/test-report-verification.json` |
+| Completed execution and child exit codes | `runs/ids/stage4-mitm-v2-attempt-06/execution.json` |
 
 The bundle accompanies the weights with their feature interpretation, transformer, labels and lineage. Preserve its checked references for reproducibility.
 

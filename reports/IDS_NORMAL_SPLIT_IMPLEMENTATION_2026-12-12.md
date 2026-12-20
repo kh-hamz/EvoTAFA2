@@ -34,7 +34,7 @@ The actual accepted manifest, split and preprocessing metadata passed these chec
 - Preprocessing records training-only fitting; its fitting count matches training membership totals.
 - Accepted split metadata records zero unassigned rows and zero cleaned groups crossing roles.
 
-Machine-readable evidence: [Normal split verification](generated/ids_normal_split_verification_2026-12-12.json).
+The normal split verification is a local output at `reports/generated/ids_normal_split_verification_2026-12-12.json`. It is excluded from the source release.
 
 These are small-artifact reconciliation checks, not a repeated full membership scan or an independent recheck of every observation identity. No software tests were added or rerun for these documentation changes.
 
