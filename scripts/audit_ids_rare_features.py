@@ -19,10 +19,28 @@ SOURCES = (
     ("MITM", "MITM_attack.csv", "MITM (ARP spoofing + DNS) Attack.pcap"),
     ("DDoS_ICMP", "DDoS_ICMP_Flood_attack.csv", "DDoS ICMP Flood Attacks.pcap"),
 )
-FIELDS = ("frame.number", "frame.time_epoch", "frame.len", "ip.proto", "ip.ttl",
-          "tcp.flags", "arp.opcode", "icmp.type")
-CANDIDATES = ("is_icmp", "is_tcp", "is_udp", "is_arp", "frame_length", "ip_ttl",
-              "tcp_flags", "arp_opcode", "icmp_type", "preceding_packets_1s")
+FIELDS = (
+    "frame.number",
+    "frame.time_epoch",
+    "frame.len",
+    "ip.proto",
+    "ip.ttl",
+    "tcp.flags",
+    "arp.opcode",
+    "icmp.type",
+)
+CANDIDATES = (
+    "is_icmp",
+    "is_tcp",
+    "is_udp",
+    "is_arp",
+    "frame_length",
+    "ip_ttl",
+    "tcp_flags",
+    "arp_opcode",
+    "icmp_type",
+    "preceding_packets_1s",
+)
 
 
 def csv_audit(path, limit):
@@ -41,7 +59,11 @@ def csv_audit(path, limit):
             for field in ("tcp.srcport", "tcp.dstport", "udp.port"):
                 try:
                     value = Decimal(row[field])
-                    valid = value.is_finite() and value == value.to_integral_value() and 0 <= value <= 65535
+                    valid = (
+                        value.is_finite()
+                        and value == value.to_integral_value()
+                        and 0 <= value <= 65535
+                    )
                 except InvalidOperation:
                     valid = False
                 if not valid:
@@ -49,9 +71,14 @@ def csv_audit(path, limit):
                     examples.setdefault(f"invalid_{field}_record", record)
             if row["icmp.checksum"].strip().lower().startswith("0x"):
                 counts["explicit_hex_icmp_checksum"] += 1
-    return {"path": str(path), "sha256": sha256(path), "counts": dict(counts),
-            "examples": examples, "coverage": "bounded_prefix" if limit else "complete",
-            "limit": limit or None}
+    return {
+        "path": str(path),
+        "sha256": sha256(path),
+        "counts": dict(counts),
+        "examples": examples,
+        "coverage": "bounded_prefix" if limit else "complete",
+        "limit": limit or None,
+    }
 
 
 def integer(value):
@@ -71,12 +98,22 @@ def packet_vectors(rows):
             history.clear()
         while history and history[0] < stamp - 1:
             history.popleft()
-        prior_count = None if uncertain_until is not None and stamp < uncertain_until else len(history)
+        prior_count = (
+            None if uncertain_until is not None and stamp < uncertain_until else len(history)
+        )
         protocol = integer(row["ip.proto"])
-        vector = (int(protocol == 1), int(protocol == 6), int(protocol == 17),
-                  int(bool(row["arp.opcode"])), integer(row["frame.len"]),
-                  integer(row["ip.ttl"]), integer(row["tcp.flags"]),
-                  integer(row["arp.opcode"]), integer(row["icmp.type"]), prior_count)
+        vector = (
+            int(protocol == 1),
+            int(protocol == 6),
+            int(protocol == 17),
+            int(bool(row["arp.opcode"])),
+            integer(row["frame.len"]),
+            integer(row["ip.ttl"]),
+            integer(row["tcp.flags"]),
+            integer(row["arp.opcode"]),
+            integer(row["icmp.type"]),
+            prior_count,
+        )
         yield row["frame.number"], str(stamp), vector
         history.append(stamp)
         previous = stamp
@@ -84,22 +121,36 @@ def packet_vectors(rows):
 
 def pcap_audit(path, executable, output, limit):
     extracted = output / (path.stem + ".tsv")
-    command = [str(executable), "-n", "-r", str(path), "-T", "fields",
-               "-E", "header=y", "-E", "occurrence=f"]
+    command = [
+        str(executable),
+        "-n",
+        "-r",
+        str(path),
+        "-T",
+        "fields",
+        "-E",
+        "header=y",
+        "-E",
+        "occurrence=f",
+    ]
     if limit:
         command.extend(("-c", str(limit)))
     for field in FIELDS:
         command.extend(("-e", field))
     with extracted.open("x", encoding="utf-8", newline="") as stream:
-        result = subprocess.run(command, stdout=stream, stderr=subprocess.PIPE,
-                                timeout=180, check=False)
+        result = subprocess.run(
+            command, stdout=stream, stderr=subprocess.PIPE, timeout=180, check=False
+        )
     if result.returncode:
-        raise ValueError(f"Packet decode failed for {path}: {result.stderr.decode(errors='replace')[:500]}")
+        raise ValueError(
+            f"Packet decode failed for {path}: {result.stderr.decode(errors='replace')[:500]}"
+        )
     patterns, protocols, count, missing_rates = set(), Counter(), 0, 0
     candidate_path = output / (path.stem + ".candidates.csv")
-    with extracted.open(encoding="utf-8", newline="") as stream, candidate_path.open(
-        "x", encoding="utf-8", newline=""
-    ) as destination:
+    with (
+        extracted.open(encoding="utf-8", newline="") as stream,
+        candidate_path.open("x", encoding="utf-8", newline="") as destination,
+    ):
         writer = csv.writer(destination)
         writer.writerow(("frame_number", "time_epoch", *CANDIDATES))
         for frame, stamp, vector in packet_vectors(csv.DictReader(stream, delimiter="\t")):
@@ -108,13 +159,20 @@ def pcap_audit(path, executable, output, limit):
             patterns.add(vector)
             protocols.update(name for name, present in zip(CANDIDATES[:4], vector[:4]) if present)
             writer.writerow((frame, stamp, *vector))
-    return {"path": str(path), "sha256": sha256(path), "frames": count,
-            "coverage": "bounded_prefix" if limit else "complete", "limit": limit or None,
-            "protocol_counts": dict(protocols), "distinct_candidate_vectors": len(patterns),
-            "candidate_csv": str(candidate_path), "candidate_sha256": sha256(candidate_path),
-            "unavailable_preceding_window_rows": missing_rates,
-            "label_status": "unlabeled packets; capture name does not establish packet attack labels",
-            "window": "earlier frames with time >= current time minus one second; missing after timestamp regression until previous time plus one second"}
+    return {
+        "path": str(path),
+        "sha256": sha256(path),
+        "frames": count,
+        "coverage": "bounded_prefix" if limit else "complete",
+        "limit": limit or None,
+        "protocol_counts": dict(protocols),
+        "distinct_candidate_vectors": len(patterns),
+        "candidate_csv": str(candidate_path),
+        "candidate_sha256": sha256(candidate_path),
+        "unavailable_preceding_window_rows": missing_rates,
+        "label_status": "unlabeled packets; capture name does not establish packet attack labels",
+        "window": "earlier frames with time >= current time minus one second; missing after timestamp regression until previous time plus one second",
+    }
 
 
 def main():
@@ -122,7 +180,9 @@ def main():
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--icmp-limit", type=int, default=100000)
-    parser.add_argument("--tshark", type=Path, default=Path("C:/Program Files/Wireshark/tshark.exe"))
+    parser.add_argument(
+        "--tshark", type=Path, default=Path("C:/Program Files/Wireshark/tshark.exe")
+    )
     args = parser.parse_args()
     if args.icmp_limit < 1:
         parser.error("--icmp-limit must be positive")
@@ -135,12 +195,20 @@ def main():
             packets = pcap_audit(folder / packet_name, args.tshark, args.output, limit)
             packets["status"] = "complete"
         except ValueError as exc:
-            packets = {"status": "failed", "path": str(folder / packet_name),
-                       "error": str(exc), "limit": limit or None,
-                       "partial_outputs_usable_for_training": False}
-        audit["sources"].append({"label_under_investigation": label,
-                                 "csv": csv_audit(folder / csv_name, limit),
-                                 "pcap": packets})
+            packets = {
+                "status": "failed",
+                "path": str(folder / packet_name),
+                "error": str(exc),
+                "limit": limit or None,
+                "partial_outputs_usable_for_training": False,
+            }
+        audit["sources"].append(
+            {
+                "label_under_investigation": label,
+                "csv": csv_audit(folder / csv_name, limit),
+                "pcap": packets,
+            }
+        )
     with (args.output / "audit.json").open("x", encoding="utf-8") as stream:
         json.dump(audit, stream, indent=2, allow_nan=False)
         stream.write("\n")

@@ -6,9 +6,16 @@ from scripts.audit_ids_rare_features import packet_vectors
 
 
 def row(frame, time, protocol="1"):
-    return {"frame.number": str(frame), "frame.time_epoch": time, "ip.proto": protocol,
-            "frame.len": "64", "ip.ttl": "64", "tcp.flags": "", "arp.opcode": "",
-            "icmp.type": "8"}
+    return {
+        "frame.number": str(frame),
+        "frame.time_epoch": time,
+        "ip.proto": protocol,
+        "frame.len": "64",
+        "ip.ttl": "64",
+        "tcp.flags": "",
+        "arp.opcode": "",
+        "icmp.type": "8",
+    }
 
 
 class RareFeatureTests(unittest.TestCase):
